@@ -68,3 +68,23 @@
     background-color: #474747;
   }
 }
+
+/*
+ * 首頁在手機／平板寬度的捲動錨點：第一屏（Hero）與跑馬燈各是一個 snap 點，
+ * 往下滑時會自動對齊到跑馬燈。
+ *
+ * 用 proximity 而不是 mandatory：只在停下來時離錨點夠近才吸附，
+ * 不會把使用者卡在錨點之間，後面很長的 Instagram 區塊也能照常捲。
+ * 用 :has 掛在 html 上，是因為捲動容器是整個視窗；頁面離開後標記元素消失，
+ * 其他頁面不受影響。
+ */
+@media (max-width: 1023.98px) {
+  html:has([data-snap-page]) {
+    scroll-snap-type: y proximity;
+    /*
+     * 補償 layout 的 pt-10（2.5rem）：Hero 的頂端在頁面 40px 處，
+     * 沒有這個內縮的話，吸附會把頁面捲到 scrollY=40，第一屏底部就又露出跑馬燈。
+     */
+    scroll-padding-top: 2.5rem;
+  }
+}

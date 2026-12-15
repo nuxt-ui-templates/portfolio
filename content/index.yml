@@ -13,25 +13,21 @@ hero:
     - label: "Use this template"
       to: https://github.com/nuxt-ui-templates/portfolio
       color: "neutral"
+  # 預設圖（Cloudinary 還沒回來時先顯示）。
+  # 刻意跟 Cloudinary「TQ001」資料夾目前的圖、順序完全一致：
+  # 載入完成後清單換成 Cloudinary 的版本時，src 一樣，畫面就不會突然換圖。
+  # 之後後台換了精選圖，記得把這裡同步更新。
   images:
-    - src: /hero/random-1.avif
-      alt: 清嶼手作陶瓷作品 - 手捏陶藝
-    - src: /hero/random-2.avif
+    - src: https://res.cloudinary.com/dzribeyus/image/upload/v1761200635/4-att_efdqrj.jpg
+      alt: 清嶼手作陶瓷作品
+    - src: https://res.cloudinary.com/dzribeyus/image/upload/v1761200635/5-att_lqpkla.jpg
       alt: 清嶼 Tranquil Island 手感器皿
-    - src: /hero/random-3.avif
-      alt: 清嶼陶藝創作 - 盤築技法
-    - src: /hero/random-4.avif
+    - src: https://res.cloudinary.com/dzribeyus/image/upload/v1761200635/2-att_dj5shs.jpg
+      alt: 清嶼陶藝創作
+    - src: https://res.cloudinary.com/dzribeyus/image/upload/v1761200635/3-att_hl2ta3.jpg
       alt: 清嶼手作陶瓷 - 自然釉色
-    - src: /hero/random-5.avif
+    - src: https://res.cloudinary.com/dzribeyus/image/upload/v1761200635/1-att_doc18v.jpg
       alt: 清嶼手捏陶器作品
-    - src: /hero/random-6.avif
-      alt: 清嶼文創陶瓷 - 生活器物
-    - src: /hero/random-7.avif
-      alt: 清嶼陶藝 - 自然釉色
-    - src: /hero/random-8.avif
-      alt: 清嶼手作陶瓷器皿
-    - src: /hero/random-9.avif
-      alt: 清嶼 Tranquil Island 陶藝作品
 about:
   title: "About Me"
   quote: |
