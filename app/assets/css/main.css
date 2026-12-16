@@ -80,6 +80,46 @@
   @apply h-9 px-3.5 text-[12px];
 }
 
+/*
+ * 通知中心的進出場：遮罩淡入、面板從底部滑上來（桌機是淡入並微微下移）。
+ * 整個容器掛 <Transition :duration>，子元素各自的 transition 在這裡定義。
+ * 動作偏好「減少動態效果」時由 .market-animated 統一壓成幾乎沒有。
+ */
+.notif-enter-active .notif-backdrop,
+.notif-leave-active .notif-backdrop {
+  transition: opacity 220ms ease;
+}
+
+.notif-enter-active .notif-sheet,
+.notif-leave-active .notif-sheet {
+  transition: transform 260ms cubic-bezier(0.22, 0.8, 0.3, 1), opacity 200ms ease;
+}
+
+.notif-enter-from .notif-backdrop,
+.notif-leave-to .notif-backdrop {
+  opacity: 0;
+}
+
+.notif-enter-from .notif-sheet,
+.notif-leave-to .notif-sheet {
+  transform: translateY(100%);
+}
+
+@media (min-width: 640px) {
+  .notif-enter-from .notif-sheet,
+  .notif-leave-to .notif-sheet {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* 手機版開著通知面板時，背後的頁面不跟著捲 */
+html.notif-scroll-lock,
+html.notif-scroll-lock body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* 分頁：細底線 + 品牌綠，不是 Bootstrap 的方塊分頁 */
 .market-tab {
   @apply relative flex min-h-11 min-w-0 items-center justify-center gap-1.5 border-b-2 border-transparent px-1 pb-3 pt-2.5 text-[13px] leading-none tracking-[0.08em] whitespace-nowrap text-neutral-500 transition-colors;

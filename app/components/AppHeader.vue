@@ -51,6 +51,7 @@ const isAdmin = computed(() => user.value?.role === 'admin')
               class="w-4 h-4"
             />
           </NuxtLink>
+          <NotificationBell size="sm" />
           <NuxtLink
             to="/me"
             aria-label="我的訂單"

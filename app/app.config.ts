@@ -60,6 +60,20 @@ export default defineAppConfig({
       primary: 'brand',
       neutral: 'stone' // 中性色：米灰色 (#f5f5f0)
     },
+    /**
+     * 站內通知的 Toast：暖白紙色、一條細框、很淡的陰影，沒有彩色。
+     * 進度條（倒數）用品牌綠的細線。
+     */
+    toast: {
+      slots: {
+        root: 'rounded-md bg-paper shadow-[0_6px_20px_rgba(74,73,66,0.1)] ring-neutral-200 py-3 pl-4 pr-2 gap-3 items-start',
+        title: 'text-[13px] leading-[1.6] tracking-[0.05em] text-neutral-900',
+        description: 'line-clamp-2 text-[12px] leading-[1.7] tracking-[0.03em] text-neutral-600',
+        icon: 'size-4 mt-[3px] text-brand-700',
+        // 關閉鈕：視覺是個小叉，點擊區 44px（-my 把多出來的高度收回去，不撐高 Toast）
+        close: 'size-11 -my-3 shrink-0 justify-center text-neutral-500 hover:text-neutral-900'
+      }
+    },
     pageHero: {
       slots: {
         container: 'py-18 sm:py-24 lg:py-32',
