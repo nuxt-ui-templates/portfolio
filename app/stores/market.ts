@@ -46,6 +46,8 @@ export interface MarketProduct {
   statusLabel: string
   sortOrder: number
   isFollowing: boolean
+  /** 開賣前 30 分鐘提醒我；只有追蹤中才可能是 true */
+  remindBeforeOpen: boolean
   myOrderId: string | null
   myWaitlistId: string | null
   waitlistPosition: number | null
@@ -245,7 +247,7 @@ export const useMarketStore = defineStore('market', () => {
       const data = await $fetch<{
         marketStatus: MarketSummary['status']
         products: Array<Pick<MarketProduct,
-        'id' | 'status' | 'statusLabel' | 'isFollowing' | 'myOrderId' | 'myWaitlistId'
+        'id' | 'status' | 'statusLabel' | 'isFollowing' | 'remindBeforeOpen' | 'myOrderId' | 'myWaitlistId'
         | 'waitlistPosition' | 'canPurchase' | 'canWaitlist' | 'priorityWindowActive'>>
       }>(`/api/market/markets/${marketId}/statuses`)
 
@@ -287,7 +289,8 @@ export const useMarketStore = defineStore('market', () => {
     const product = products.value.find(item => item.id === productId)
     const next = !(product?.isFollowing ?? false)
 
-    patchProduct(productId, { isFollowing: next })
+    // 取消追蹤時提醒一併消失（伺服器端是同一列）
+    patchProduct(productId, next ? { isFollowing: true } : { isFollowing: false, remindBeforeOpen: false })
 
     if (!loggedIn) {
       guestFollows.toggle(productId, next)
@@ -306,6 +309,25 @@ export const useMarketStore = defineStore('market', () => {
       return { following: result.following, guest: false }
     } catch (err) {
       patchProduct(productId, { isFollowing: !next })
+      error.value = readError(err)
+      throw err
+    }
+  }
+
+  /**
+   * 開賣前 30 分鐘提醒。需要登入（呼叫端負責導去登入）；
+   * 開啟時伺服器會順便把作品加進追蹤，所以畫面也一起改成追蹤中。
+   */
+  async function setReminder(productId: string, remind: boolean) {
+    const product = products.value.find(item => item.id === productId)
+    const before = { isFollowing: product?.isFollowing ?? false, remindBeforeOpen: product?.remindBeforeOpen ?? false }
+
+    patchProduct(productId, remind ? { isFollowing: true, remindBeforeOpen: true } : { remindBeforeOpen: false })
+
+    try {
+      await $fetch('/api/market/follows/reminder', { method: 'POST', body: { productId, remind } })
+    } catch (err) {
+      patchProduct(productId, before)
       error.value = readError(err)
       throw err
     }
@@ -495,6 +517,7 @@ export const useMarketStore = defineStore('market', () => {
     fetchMarket,
     refreshStatuses,
     toggleFollow,
+    setReminder,
     syncGuestFollows,
     placeOrder,
     joinWaitlist,

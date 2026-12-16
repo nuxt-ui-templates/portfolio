@@ -80,6 +80,24 @@
   @apply h-9 px-3.5 text-[12px];
 }
 
+/* 開賣提醒：一行小字加鈴鐺，開啟時變品牌綠，不是另一顆大按鈕 */
+.market-remind {
+  @apply inline-flex min-h-9 items-center gap-1.5 text-[12px] leading-none tracking-[0.08em] text-neutral-600 underline decoration-neutral-300 underline-offset-[6px] transition-colors;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.market-remind:hover {
+  @apply text-neutral-900 decoration-neutral-500;
+}
+
+.market-remind:focus-visible {
+  @apply outline outline-1 outline-offset-2 outline-brand-700;
+}
+
+.market-remind[data-active='true'] {
+  @apply text-brand-800 decoration-brand-400;
+}
+
 /*
  * 通知中心的進出場：遮罩淡入、面板從底部滑上來（桌機是淡入並微微下移）。
  * 整個容器掛 <Transition :duration>，子元素各自的 transition 在這裡定義。

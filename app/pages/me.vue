@@ -20,7 +20,11 @@ useSeoMeta({ title: '我的訂單', robots: 'noindex' })
 
 type TabKey = 'orders' | 'shipping' | 'follows' | 'waitlist'
 
-const tab = ref<TabKey>('orders')
+const TAB_KEYS: TabKey[] = ['orders', 'shipping', 'follows', 'waitlist']
+
+/** 通知會帶 ?tab=shipping 之類的連結過來；不認得的值一律回到第一個分頁 */
+const requestedTab = useRoute().query.tab
+const tab = ref<TabKey>(TAB_KEYS.find(key => key === requestedTab) ?? 'orders')
 
 /** 剛剛瀏覽的市集頁（含分類篩選）。返回鍵帶客人回到那裡，沒有紀錄就回市集首頁 */
 const { backTo } = useMarketReturn()
@@ -389,7 +393,7 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
           class="mt-7 space-y-5"
         >
           <p class="market-note">
-            追蹤只是收藏，不會保留庫存，也不會取得購買優先權。作品重新開放時我們會通知你。
+            追蹤只是收藏，不會保留庫存，也不會取得購買優先權。追蹤的作品開賣時，右上角的通知會告訴你。
           </p>
 
           <MarketEmptyState

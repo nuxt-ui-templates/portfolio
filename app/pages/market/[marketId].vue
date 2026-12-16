@@ -151,6 +151,24 @@ async function onFollow(productId: string) {
   }
 }
 
+/** 開賣前 30 分鐘提醒的開關。提醒要掛在帳號上，所以未登入時先帶去登入 */
+async function onRemind(productId: string) {
+  if (!requireLogin(productId)) {
+    guestFollows.toggle(productId, true)
+
+    return
+  }
+
+  const product = marketStore.products.find(item => item.id === productId)
+
+  try {
+    await marketStore.setReminder(productId, !(product?.remindBeforeOpen ?? false))
+    clearFeedback()
+  } catch {
+    fail(marketStore.error ?? '操作失敗')
+  }
+}
+
 function onOrder(productId: string) {
   if (!requireLogin(productId)) {
     return
@@ -249,6 +267,7 @@ function goBack() {
       :on-dismiss-feedback="clearFeedback"
       @back="goBack"
       @follow="onFollow"
+      @remind="onRemind"
       @order="onOrder"
       @waitlist="onWaitlist"
       @select-category="selectCategory"

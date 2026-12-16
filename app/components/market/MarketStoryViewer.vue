@@ -30,12 +30,14 @@ const props = defineProps<{
 const emit = defineEmits<{
   back: []
   follow: [string]
+  remind: [string]
   order: [string]
   waitlist: [string]
   selectCategory: [string | null]
 }>()
 
 const marketStore = useMarketStore()
+const { loggedIn } = useUserSession()
 
 const index = ref(Math.max(0, props.products.findIndex(product => product.id === props.initialProductId)))
 const sheetOpen = ref(false)
@@ -517,7 +519,7 @@ function onPrimaryAction() {
       </div>
 
       <!-- 開啟列表的按鈕移到圖片右下角，所以這一列只剩返回與標題 -->
-      <div class="mt-1 grid grid-cols-[5rem_minmax(0,1fr)_5rem] items-center">
+      <div class="mt-1 grid grid-cols-[6.75rem_minmax(0,1fr)_6.75rem] items-center">
         <div class="-ml-[11px] flex">
           <button
             type="button"
@@ -545,10 +547,15 @@ function onPrimaryAction() {
           全螢幕瀏覽器沒有站台導覽列，進來之後只有「返回」一條路。
           這裡補上回首頁與我的訂單，免得客人被困在市集裡。
         -->
-        <div class="-mr-[11px] flex justify-end">
+        <div class="-mr-[9px] flex justify-end">
+          <!-- 三顆 36px 並排（108px = 6.75rem），左右欄等寬，標題才會維持置中 -->
+          <NotificationBell
+            v-if="loggedIn"
+            size="sm"
+          />
           <NuxtLink
             to="/"
-            class="grid size-10 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
+            class="grid size-9 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
             aria-label="回首頁"
           >
             <UIcon
@@ -558,7 +565,7 @@ function onPrimaryAction() {
           </NuxtLink>
           <NuxtLink
             to="/me"
-            class="grid size-10 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
+            class="grid size-9 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
             aria-label="我的訂單"
           >
             <UIcon
@@ -723,6 +730,26 @@ function onPrimaryAction() {
             />
           </a>
         </div>
+
+        <!--
+          開賣前提醒：只有「還沒開賣、而且作品開放預訂」才有意義。
+          提醒是追蹤的附加選項（預設關閉），按下去會一併追蹤這件作品。
+          提醒只會在客人開著網站、開賣前 30 分鐘內出現在鈴鐺 —— 不會寄信或推播，這裡也不暗示會。
+        -->
+        <button
+          v-if="isUpcoming && current.status === 'available'"
+          type="button"
+          class="market-remind mt-3"
+          :data-active="current.remindBeforeOpen"
+          :aria-pressed="current.remindBeforeOpen"
+          @click="emit('remind', current.id)"
+        >
+          <UIcon
+            :name="current.remindBeforeOpen ? 'i-lucide-bell-ring' : 'i-lucide-bell'"
+            class="size-3.5"
+          />
+          {{ current.remindBeforeOpen ? '開賣前 30 分鐘會在通知提醒你' : '開賣前 30 分鐘提醒我' }}
+        </button>
 
         <!-- 三顆同高（44px）同圓角：追蹤與詳細資訊是細框次要，主要動作用品牌綠並佔滿剩餘寬度 -->
         <div class="mt-5 flex items-stretch gap-2">

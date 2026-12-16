@@ -47,6 +47,7 @@ function makeProduct(overrides: Partial<MarketProduct> = {}): MarketProduct {
     statusLabel: '開放選購',
     sortOrder: 0,
     isFollowing: false,
+    remindBeforeOpen: false,
     myOrderId: null,
     myWaitlistId: null,
     waitlistPosition: null,
@@ -172,6 +173,46 @@ describe('開賣前（upcoming）：可以預覽，但要說清楚何時能訂',
     expect(note.text()).not.toContain('開放預訂')
     expect(note.text()).not.toContain('還有')
     expect(wrapper.text()).not.toContain('還有')
+  })
+
+  it('可以選擇開賣前 30 分鐘提醒；按下去是送出事件，由頁面決定要不要先登入', async () => {
+    const wrapper = await mountViewer([preOpenProduct()], upcoming)
+    const remind = wrapper.find('footer .market-remind')
+
+    expect(remind.exists()).toBe(true)
+    expect(remind.text()).toBe('開賣前 30 分鐘提醒我')
+    expect(remind.attributes('aria-pressed')).toBe('false')
+
+    await remind.trigger('click')
+
+    expect(wrapper.emitted('remind')).toEqual([['product-1']])
+  })
+
+  it('已經開啟提醒時，按鈕說明會在通知提醒、而且是按下狀態', async () => {
+    const wrapper = await mountViewer([makeProduct({ canPurchase: false, isFollowing: true, remindBeforeOpen: true })], upcoming)
+    const remind = wrapper.find('footer .market-remind')
+
+    expect(remind.text()).toBe('開賣前 30 分鐘會在通知提醒你')
+    expect(remind.attributes('aria-pressed')).toBe('true')
+  })
+
+  it('提醒文案不暗示會寄信或推播（只有站內鈴鐺）', async () => {
+    const wrapper = await mountViewer([makeProduct({ canPurchase: false, remindBeforeOpen: true })], upcoming)
+    const text = wrapper.find('footer .market-remind').text()
+
+    expect(text).not.toMatch(/信|簡訊|推播|LINE/)
+  })
+
+  it('活動進行中沒有開賣提醒（提醒已經沒有意義）', async () => {
+    const wrapper = await mountViewer([makeProduct()])
+
+    expect(wrapper.find('.market-remind').exists()).toBe(false)
+  })
+
+  it('已經被訂走的作品不提供開賣提醒', async () => {
+    const wrapper = await mountViewer([makeProduct({ status: 'reserved', statusLabel: '保留中', canPurchase: false })], upcoming)
+
+    expect(wrapper.find('.market-remind').exists()).toBe(false)
   })
 
   it('活動進行中不顯示尚未開放的提示', async () => {
