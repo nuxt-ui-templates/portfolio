@@ -201,9 +201,6 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
       <h1 class="mt-2 text-[1.625rem] font-light leading-[1.3] tracking-[0.08em] text-neutral-900">
         我的訂單
       </h1>
-      <p class="mt-3 max-w-md text-[13px] leading-[1.9] tracking-[0.04em] text-neutral-600">
-        訂購、追蹤與候補分開管理，一眼就能分辨哪些作品真的屬於你。
-      </p>
     </header>
 
     <ActionFeedback

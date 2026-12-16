@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OTHER_CATEGORY, filterByCategory, normalizeCategoryQuery } from '../../app/utils/categoryFilter'
+import { FOLLOWING_CATEGORY, OTHER_CATEGORY, filterByCategory, normalizeCategoryQuery } from '../../app/utils/categoryFilter'
 
 /**
  * 前台的分類篩選。
@@ -51,6 +51,45 @@ describe('依分類篩選', () => {
 
   it('空清單不會爆', () => {
     expect(filterByCategory([], 'senya')).toEqual([])
+  })
+})
+
+describe('「追蹤中」檢視', () => {
+  function followable(id: string, slug: string | null, isFollowing: boolean) {
+    return { id, isFollowing, category: slug ? { id: slug, name: slug, slug } : null }
+  }
+
+  const items = [
+    followable('a', 'senya', true),
+    followable('b', 'senya', false),
+    followable('c', null, true)
+  ]
+
+  it('只留我追蹤的，不分類別', () => {
+    expect(filterByCategory(items, FOLLOWING_CATEGORY).map(item => item.id)).toEqual(['a', 'c'])
+  })
+
+  it('有給名單時以名單為準：取消追蹤的作品留在檢視裡，不會立刻消失', () => {
+    // 切進檢視時 a、c 被追蹤；之後把 a 的愛心點掉
+    const snapshot = new Set(['a', 'c'])
+    const afterUnfollow = items.map(item => item.id === 'a' ? { ...item, isFollowing: false } : item)
+
+    expect(filterByCategory(afterUnfollow, FOLLOWING_CATEGORY, snapshot).map(item => item.id)).toEqual(['a', 'c'])
+  })
+
+  it('不會因為追蹤狀態影響一般分類', () => {
+    expect(filterByCategory(items, 'senya').map(item => item.id)).toEqual(['a', 'b'])
+  })
+
+  it('沒有追蹤任何作品時回傳空清單（由網址參數負責退回全部）', () => {
+    expect(filterByCategory(items.map(item => ({ ...item, isFollowing: false })), FOLLOWING_CATEGORY)).toEqual([])
+  })
+
+  it('網址參數：有追蹤才算數，沒有就當成全部', () => {
+    expect(normalizeCategoryQuery(FOLLOWING_CATEGORY, ['senya'], true, true)).toBe(FOLLOWING_CATEGORY)
+    expect(normalizeCategoryQuery(FOLLOWING_CATEGORY, ['senya'], true, false)).toBeNull()
+    // 沒給第四個參數時等同沒有追蹤，舊的呼叫端不受影響
+    expect(normalizeCategoryQuery(FOLLOWING_CATEGORY, ['senya'], true)).toBeNull()
   })
 })
 

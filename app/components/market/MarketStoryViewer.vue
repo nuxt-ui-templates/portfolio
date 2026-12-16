@@ -16,6 +16,9 @@ const props = defineProps<{
   categories?: Array<{ id: string, name: string, slug: string, productCount: number }>
   activeCategory?: string | null
   uncategorizedCount?: number
+  followingCount?: number
+  /** 一進來就停在這一件（登入回來時用）；找不到就從第一件開始 */
+  initialProductId?: string | null
   /**
    * 動作結果。全螢幕版面沒有一般的內容流可以放訊息，
    * 所以由這裡畫在頂部標題底下 —— 仍然在版面裡，不是浮在上面。
@@ -34,7 +37,7 @@ const emit = defineEmits<{
 
 const marketStore = useMarketStore()
 
-const index = ref(0)
+const index = ref(Math.max(0, props.products.findIndex(product => product.id === props.initialProductId)))
 const sheetOpen = ref(false)
 const detailOpen = ref(false)
 const zoomed = ref(false)
@@ -783,6 +786,7 @@ function onPrimaryAction() {
       :categories="props.categories"
       :active-category="props.activeCategory"
       :uncategorized-count="props.uncategorizedCount"
+      :following-count="props.followingCount"
       @select="goTo($event); sheetOpen = false"
       @select-category="emit('selectCategory', $event)"
       @close="sheetOpen = false"

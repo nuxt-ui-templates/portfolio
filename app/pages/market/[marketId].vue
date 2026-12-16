@@ -10,10 +10,10 @@ const router = useRouter()
  * 大部分動作其實看得到結果（愛心會填滿、狀態標籤會改），這裡只留
  * 真正需要說明的事：錯誤、候補順位、未登入時追蹤只存在這個瀏覽器。
  */
-const { feedback, succeed, fail, inform, clear: clearFeedback } = useActionFeedback()
+const { feedback, succeed, fail, clear: clearFeedback } = useActionFeedback()
 const marketStore = useMarketStore()
 const { loggedIn } = useUserSession()
-const loginLink = useLoginLink()
+const guestFollows = useGuestFollows()
 
 const marketId = computed(() => String(route.params.marketId))
 
@@ -46,19 +46,55 @@ useSeoMeta({
  * 而不是直接離開市集。不認得的代稱（例如分類改名後的舊連結）
  * 會被收斂成「全部」，不報錯也不給一片空白。
  */
+/**
+ * 「追蹤中」檢視。
+ *
+ * followingCount 是整場市集的追蹤數（不受目前篩選影響），決定膠囊要不要出現。
+ * followingSnapshot 是切進這個檢視那一刻的名單：在檢視裡取消追蹤，
+ * 那件作品要留在原地（愛心變空心），而不是立刻從眼前消失、畫面跳到別件。
+ */
+const followingCount = computed(() => marketStore.products.filter(product => product.isFollowing).length)
+const followingSnapshot = ref<ReadonlySet<string>>(new Set())
+
+watch(() => route.query.c, (value) => {
+  if (String(Array.isArray(value) ? value[0] : value ?? '') === FOLLOWING_CATEGORY) {
+    followingSnapshot.value = new Set(
+      marketStore.products.filter(product => product.isFollowing).map(product => product.id)
+    )
+  }
+}, { immediate: true })
+
 const activeCategory = computed(() => normalizeCategoryQuery(
   route.query.c,
   marketStore.categories.map(category => category.slug),
-  marketStore.uncategorizedCount > 0
+  marketStore.uncategorizedCount > 0,
+  followingCount.value > 0 || followingSnapshot.value.size > 0
 ))
 
-const visibleProducts = computed(() => filterByCategory(marketStore.products, activeCategory.value))
+const visibleProducts = computed(() =>
+  filterByCategory(marketStore.products, activeCategory.value, followingSnapshot.value)
+)
+
+/**
+ * 從登入頁回來時要停在登入前那一件（?p=）。
+ * 只在進頁面時讀一次：之後viewer 自己管目前是哪一件，網址上的 p 用完就拿掉，
+ * 免得滑到別件之後網址還指著舊的那件。
+ */
+const initialProductId = typeof route.query.p === 'string' ? route.query.p : null
+
+onMounted(() => {
+  if (route.query.p !== undefined) {
+    const { p: _consumed, ...rest } = route.query
+
+    router.replace({ query: rest })
+  }
+})
 
 function selectCategory(value: string | null) {
   router.push({ query: { ...route.query, c: value ?? undefined } })
 }
 
-// 登入後把未登入期間暫存的追蹤搬進帳號（需求 7）
+// 登入後把登入前按下的追蹤搬進帳號（需求 7）。愛心填滿就是結果，不另外講一次
 onMounted(async () => {
   if (!loggedIn.value) {
     return
@@ -68,7 +104,6 @@ onMounted(async () => {
 
   if (synced > 0) {
     await marketStore.refreshStatuses(marketId.value)
-    succeed(`已將 ${synced} 件追蹤的作品同步到你的帳號`)
   }
 })
 
@@ -84,37 +119,40 @@ const confirmProduct = computed(() =>
   marketStore.products.find(product => product.id === confirmProductId.value) ?? null
 )
 
-function requireLogin(): boolean {
+/**
+ * 需要帳號的動作（追蹤、下單、候補）一律直接帶去登入，不是跳出一段說明。
+ * 登入完會回到同一個畫面、同一件作品（?p=），保留分類篩選。
+ */
+function requireLogin(productId: string): boolean {
   if (loggedIn.value) {
     return true
   }
 
-  inform('請先登入才能繼續', '登入後會回到這一件作品')
-  navigateTo(loginLink.value, { external: true })
+  const back = router.resolve({ query: { ...route.query, p: productId } }).fullPath
+
+  navigateTo(`/auth/google?redirect=${encodeURIComponent(back)}`, { external: true })
 
   return false
 }
 
 async function onFollow(productId: string) {
-  try {
-    const result = await marketStore.toggleFollow(productId, loggedIn.value)
+  if (!requireLogin(productId)) {
+    // 先記下是哪一件：登入回來後 syncGuestFollows 會自動把它變成帳號的追蹤，不必再點一次
+    guestFollows.toggle(productId, true)
 
-    /*
-     * 追蹤與否看愛心就知道了，不必再用文字說一次。
-     * 只有「未登入時追蹤只存在這個瀏覽器」這件事看不出來，才需要講。
-     */
-    if (result.guest && result.following) {
-      inform('已加入追蹤', '目前存在這個瀏覽器，登入後會自動同步到你的帳號')
-    } else {
-      clearFeedback()
-    }
+    return
+  }
+
+  try {
+    await marketStore.toggleFollow(productId, true)
+    clearFeedback()
   } catch {
     fail(marketStore.error ?? '操作失敗')
   }
 }
 
 function onOrder(productId: string) {
-  if (!requireLogin()) {
+  if (!requireLogin(productId)) {
     return
   }
 
@@ -142,7 +180,7 @@ async function confirmOrder() {
 }
 
 async function onWaitlist(productId: string) {
-  if (!requireLogin()) {
+  if (!requireLogin(productId)) {
     return
   }
 
@@ -205,6 +243,8 @@ function goBack() {
       :categories="marketStore.categories"
       :active-category="activeCategory"
       :uncategorized-count="marketStore.uncategorizedCount"
+      :following-count="followingCount"
+      :initial-product-id="initialProductId"
       :feedback="feedback"
       :on-dismiss-feedback="clearFeedback"
       @back="goBack"

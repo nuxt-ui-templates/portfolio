@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import MarketSnapshotSheet from '../../app/components/market/MarketSnapshotSheet.vue'
 import type { MarketProduct } from '../../app/stores/market'
+import { FOLLOWING_CATEGORY } from '../../app/utils/categoryFilter'
 
 /** 對應需求 15 的測試項目 10、11。 */
 
@@ -52,13 +53,19 @@ async function mountSheet(props: {
   products?: MarketProduct[]
   currentIndex?: number
   viewed?: Set<number>
+  categories?: Array<{ id: string, name: string, slug: string, productCount: number }>
+  activeCategory?: string | null
+  followingCount?: number
 } = {}) {
   const wrapper = await mountSuspended(MarketSnapshotSheet, {
     props: {
       open: props.open ?? true,
       products: props.products ?? products,
       currentIndex: props.currentIndex ?? 0,
-      viewed: props.viewed ?? new Set([0])
+      viewed: props.viewed ?? new Set([0]),
+      categories: props.categories,
+      activeCategory: props.activeCategory,
+      followingCount: props.followingCount
     },
     attachTo: document.body
   })
@@ -147,6 +154,64 @@ describe('快照列表內容', () => {
     await mountSheet({ open: false })
 
     expect(thumbnails()).toHaveLength(0)
+  })
+})
+
+describe('分類膠囊裡的「追蹤中」', () => {
+  const categories = [{ id: 'c1', name: '森野', slug: 'senya', productCount: 3 }]
+
+  function chipLabels() {
+    return [...document.body.querySelectorAll('[role="group"] button')].map(item => item.textContent?.replace(/\s+/g, ' ').trim())
+  }
+
+  it('有追蹤的作品時，「追蹤中」緊接在「全部」後面並帶件數', async () => {
+    await mountSheet({ categories, followingCount: 2 })
+
+    expect(chipLabels()).toEqual(['全部 3', '追蹤中 2', '森野 3'])
+  })
+
+  it('沒有追蹤任何作品時不顯示，免得點進去是一片空白', async () => {
+    await mountSheet({ categories, followingCount: 0 })
+
+    expect(chipLabels()).toEqual(['全部 3', '森野 3'])
+  })
+
+  it('點「追蹤中」會送出對應的代稱，再點一次回到全部', async () => {
+    const wrapper = await mountSheet({ categories, followingCount: 2 })
+    const chip = () => [...document.body.querySelectorAll('[role="group"] button')].find(item => item.textContent?.includes('追蹤中'))!
+
+    chip().dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(wrapper.emitted('selectCategory')?.[0]).toEqual([FOLLOWING_CATEGORY])
+
+    await wrapper.setProps({ activeCategory: FOLLOWING_CATEGORY })
+    chip().dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(wrapper.emitted('selectCategory')?.[1]).toEqual([null])
+  })
+
+  it('正在看「追蹤中」時，最後一件被取消追蹤也不讓膠囊消失', async () => {
+    await mountSheet({ categories, followingCount: 0, activeCategory: FOLLOWING_CATEGORY })
+
+    expect(chipLabels()).toContain('追蹤中 0')
+  })
+
+  it('標題顯示目前在看哪一個檢視', async () => {
+    await mountSheet({ categories, followingCount: 2, activeCategory: FOLLOWING_CATEGORY })
+
+    expect(document.body.textContent).toContain('追蹤中．3 件')
+  })
+})
+
+describe('列表沒有半透明遮罩', () => {
+  it('上方不再蓋一層暗色，面板本身是不透明的紙色', async () => {
+    await mountSheet()
+    const dialog = document.body.querySelector('[role="dialog"]')!
+
+    // 先前上方 45% 有一層 bg-neutral-900/15，在照片中間留下一條水平分界
+    expect(document.body.innerHTML).not.toContain('bg-neutral-900/15')
+    expect(dialog.className).toContain('bg-paper')
+    expect(dialog.className).not.toContain('backdrop-blur')
   })
 })
 

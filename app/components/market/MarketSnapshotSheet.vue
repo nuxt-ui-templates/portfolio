@@ -4,9 +4,13 @@ import type { MarketProduct } from '~/stores/market'
 /**
  * 商品快照列表（需求 5.3）。
  *
- * 高度刻意只佔畫面下半部，而且上方留一塊半透明遮罩：
+ * 高度刻意只佔畫面下半部：
  * 需求要求「不能遮蔽所有操作，也不能讓使用者失去目前瀏覽位置」，
  * 所以目前這件商品的照片在列表開啟時仍然看得見。
+ *
+ * 上半部不加任何遮罩。先前有一層 15% 的暗色蓋在畫面上方 45%，
+ * 在照片中間留下一條看得見的水平分界，像是多了一層半透明的東西。
+ * 點上半部（照片）一樣會關閉列表，不需要靠遮罩暗示。
  */
 const props = defineProps<{
   open: boolean
@@ -18,6 +22,8 @@ const props = defineProps<{
   /** 目前選的分類代稱；OTHER_CATEGORY 代表「其他（未分類）」，null 代表全部 */
   activeCategory?: string | null
   uncategorizedCount?: number
+  /** 這場市集裡我追蹤的作品數（不受目前篩選影響），大於 0 才會出現「追蹤中」膠囊 */
+  followingCount?: number
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +34,7 @@ const emit = defineEmits<{
 
 const categories = computed(() => props.categories ?? [])
 const uncategorizedCount = computed(() => props.uncategorizedCount ?? 0)
+const followingCount = computed(() => props.followingCount ?? 0)
 
 /**
  * 分類膠囊。
@@ -40,14 +47,26 @@ const chips = computed(() => {
     + uncategorizedCount.value
 
   const items = [
-    { key: 'all', label: '全部', count: total, value: null as string | null },
-    ...categories.value.map(category => ({
-      key: category.slug,
-      label: category.name,
-      count: category.productCount,
-      value: category.slug as string | null
-    }))
+    { key: 'all', label: '全部', count: total, value: null as string | null }
   ]
+
+  // 「追蹤中」緊接在「全部」後面：它是客人自己的檢視，不是店家的分類。
+  // 正在看這個檢視時，就算最後一件被取消追蹤也要留著，膠囊不能在手指底下消失。
+  if (followingCount.value > 0 || props.activeCategory === FOLLOWING_CATEGORY) {
+    items.push({
+      key: FOLLOWING_CATEGORY,
+      label: '追蹤中',
+      count: followingCount.value,
+      value: FOLLOWING_CATEGORY as string | null
+    })
+  }
+
+  items.push(...categories.value.map(category => ({
+    key: category.slug,
+    label: category.name,
+    count: category.productCount,
+    value: category.slug as string | null
+  })))
 
   // 未分類的作品要看得見，不能因為沒分類就從畫面上消失
   if (uncategorizedCount.value > 0) {
@@ -143,9 +162,6 @@ function onHandleUp() {
         class="fixed inset-0 z-40"
         @click.self="emit('close')"
       >
-        <!-- 上半部維持可見：使用者仍然看得到自己停在哪一件 -->
-        <div class="absolute inset-x-0 top-0 h-[45%] bg-neutral-900/15" />
-
         <Transition
           enter-active-class="market-animated transition-transform duration-300 ease-out"
           leave-active-class="market-animated transition-transform duration-200 ease-in"
@@ -155,7 +171,7 @@ function onHandleUp() {
         >
           <section
             v-if="props.open"
-            class="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-neutral-200 bg-white/95 backdrop-blur-md text-neutral-900 shadow-2xl shadow-neutral-900/20"
+            class="absolute inset-x-0 bottom-0 rounded-t-xl border-t border-neutral-200 bg-paper text-neutral-900 shadow-[0_-6px_20px_rgba(74,73,66,0.08)]"
             :style="{
               transform: dragOffset ? `translateY(${dragOffset}px)` : undefined,
               paddingBottom: 'calc(1rem + var(--market-safe-bottom))'
@@ -215,6 +231,11 @@ function onHandleUp() {
                 :aria-pressed="chip.key === activeKey"
                 @click="emit('selectCategory', chip.key === activeKey ? null : chip.value)"
               >
+                <MarketHeart
+                  v-if="chip.key === FOLLOWING_CATEGORY"
+                  filled
+                  class="mr-1 -mt-px inline-block size-3 align-middle"
+                />
                 {{ chip.label }}
                 <span class="ml-1 tabular-nums opacity-70">{{ chip.count }}</span>
               </button>
