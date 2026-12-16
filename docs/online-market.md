@@ -369,17 +369,17 @@ $env:DATABASE_URL_TEST = "postgres://postgres:devpass@127.0.0.1:55432/market_tes
 
 ## 10. 尚未完成 / 需要你決定的項目
 
-### 10.1 ⚠️ 候補通知沒有實際寄送管道
+### 10.1 站內通知已完成；Email／推播仍然沒有（2026-12-16 更新）
 
-**這是最大的一個缺口。** 目前實作了通知的**狀態與效力**：
-候補紀錄會變成 `notified`、優先購買窗口會生效、使用者在 `/me` 的「我的候補」
-看得到「已通知，優先購買至 X」。
+通知分三層，目前**前兩層完成、第三層沒有**：
 
-但**沒有真的寄出 email 或推播** —— 專案目前完全沒有郵件基礎建設
-（沒有 nodemailer / Resend / SendGrid 任何一個），也還沒有決定要用哪個服務。
-使用者必須自己回到網站才會看到通知。
+1. **站內通知中心（鈴鐺）— 已完成。** 見 §10.12。
+2. **使用者在線時的 Toast — 已完成。** 客人開著網站時，新通知會輕輕跳出一則。
+3. **瀏覽器推播（客人沒開網站也收得到）— 沒有做，現有架構也還不支援。**
+   評估見 §10.12 的「第三層」。
 
-要補上的話需要先決定服務商，我可以接著做。
+專案仍然**完全沒有郵件基礎建設**（沒有 nodemailer / Resend / SendGrid）。
+也就是說：**沒開網站的人收不到任何通知**，這是目前刻意的取捨。
 
 ### 10.2 ⚠️ 測試項目 24（非管理員不能執行後台操作）尚未自動化
 
@@ -559,6 +559,86 @@ better-sqlite3 是 `@nuxt/content` 的後端，沒有它 `nuxt dev` 起不來。
 
 ---
 
+### 10.12 站內通知中心（2026-12-16）
+
+#### 範圍
+
+| 事件 | 對象 | 觸發 | 通知種類 |
+|---|---|---|---|
+| 候補輪到（系統已保留） | 第一順位候補者 | 後台「取消訂單並釋放」→ 作品保留給第一順位 | `waitlist_reserved` |
+| 候補輪到（優先購買窗口） | 後台選定的前 N 位候補者 | 後台「通知候補者」（作品必須已開放選購） | `waitlist_turn` |
+| 追蹤的作品開賣 | 開賣**前**就追蹤、且尚未下單的人 | 客人撈通知時對帳（見下） | `follow_opened` |
+| 開賣前 30 分鐘提醒 | 追蹤並**自己開啟提醒**的人 | 同上 | `opening_reminder` |
+| 訂金確認 | 該筆訂單的買家 | 後台「確認訂金」 | `deposit_confirmed` |
+| 寄貨單建立／寄出／取消 | 該張寄貨單的客人 | 客人送出（只通知第一次）／後台標記 | `shipping_*` |
+
+「不可單純因為商品重新上架就通知所有候補者」：候補只會通知**被輪到的人**
+（第一順位，或後台選定的前 N 位），其餘候補者不會收到。
+
+#### 資料與事件識別
+
+- `notifications` 表（migration `0004_notifications.sql`）：每人一列，`dedupe_key` 搭配
+  `(user_id, dedupe_key)` 唯一索引 —— **同一個事件對同一個人最多一則**。
+  例：`follow-open:<商品>`、`waitlist-turn:<候補>`、`shipping:<單>:created`；
+  訂金確認的鍵含確認時間，退回後再次確認算新事件。
+- `product_follows.remind_before_open`（migration `0005_follow_open_reminder.sql`）：
+  開賣提醒的開關，預設 `false`，綁在追蹤那一列上（取消追蹤＝提醒一起消失）。
+
+#### 「開賣」與「開賣前 30 分鐘」為什麼不是排程
+
+這兩種是「時間到了」而不是某人按了按鈕。專案沒有排程（只有一支 IG token cron），
+所以改成**在客人撈通知時對帳**：`GET /api/notifications` 先替這位使用者補上該收卻還沒收的，
+再回傳列表，去重鍵保證每件作品每種各一則。
+
+代價：開賣前 30 分鐘提醒只有「那 30 分鐘內有開著網站」的人才收得到 ——
+這和「只在使用者開著網站時通知」的需求一致，但要誠實告訴使用者，
+所以作品頁的文案是「開賣前 30 分鐘會**在通知**提醒你」，沒有暗示會寄信或推播。
+
+對帳的篩選：追蹤者本人、沒有未取消的訂單（買了就不再提醒）、作品仍是 `available`、
+活動不是草稿；「已開賣」還要求追蹤時間早於開賣時間（開賣後才追蹤的人沒有等過）。
+
+#### 權限
+
+- `GET /api/notifications`、`POST /api/notifications/read` 的 `userId` **一律取自 session**，
+  不接受客戶端指定；沒登入是 401。
+- 標已讀的 SQL 一律帶 `user_id`：拿別人的通知 id 來標，結果是 0 筆、不報錯。
+- 通知的 `link` 只接受站內路徑（`/` 開頭、非 `//`、非 `/\`），伺服器寫入與前台導向各擋一次。
+- 通知由伺服器端事件寫入，客戶端**只能讀與標已讀**，不能建立。
+- 寫通知一律在 transaction **之外**、失敗不連坐（`notifySafely`）：訂金確認不會因為通知寫不進去而失敗。
+
+#### 前台
+
+- 鈴鐺（`NotificationBell.vue`）：全站導覽列（登入時）與市集全螢幕標題列。未讀數、
+  已讀／未讀（小圓點＋淡底色）、類型與相對時間、CTA、全部標為已讀；手機是底部面板，
+  桌機是貼在鈴鐺下方的小卡。沒有彩色徽章。
+- 輪詢（`useNotifications`）：每 30 秒，**只在分頁可見時**，切回分頁立刻補撈一次。
+- Toast：第一次載入不跳（不把舊的未讀一進站就彈出來）；之後新的未讀才跳，
+  同一則不會跳第二次；一次超過 2 則合併成摘要；面板開著時不跳。
+- 開賣提醒開關：市集全螢幕瀏覽器，活動**開賣前**、作品開放預訂時出現；未登入會先帶去登入。
+- `/me` 支援 `?tab=shipping|follows|waitlist|orders`，通知用它直接帶到對應分頁。
+
+#### 第三層：瀏覽器推播 — 評估結果（沒有做）
+
+**現有架構還不支援，需要新增以下幾件事才能做：**
+
+1. Service Worker 與 Web App Manifest（`public/` 目前只有 favicon、hero、robots.txt）。
+2. 訂閱表（使用者、endpoint、金鑰）與「允許通知」的詢問流程。
+3. 伺服器端送出：VAPID 金鑰 + `web-push` 套件。
+4. 在 `createNotifications` 寫入**之後**多接一個送出管道 —— 通知表仍是唯一事實來源，
+   事件端不用改。
+5. 「時間到了」的事件（開賣、開賣前 30 分鐘）要有**真正的排程**（Vercel Cron 等）。
+   現在的「撈通知時對帳」在沒人開網站的時候不會執行，推播沒有人撈就發不出去。
+
+平台限制：iOS 的網頁推播只在「已加入主畫面」的 PWA 才能用；IG／LINE 內建瀏覽器多半不支援。
+客人若多半從 IG 連進來，推播的實際涵蓋率會比想像低。
+
+#### 部署時一定要做：migration
+
+**`0004_notifications.sql` 與 `0005_follow_open_reminder.sql` 要在 preview 與 production 的資料庫
+各跑一次**（`pnpm run db:migrate`，用該環境自己的連線字串；見 §10.9）。
+部署不會自動 migrate。沒跑的話：`GET /api/notifications` 會 500、鈴鐺不會有資料，
+而且**已登入使用者的市集頁會壞**（查詢追蹤時會選 `remind_before_open` 這個還不存在的欄位）。
+
 ## 11. 檔案清單
 
 ### 新增
@@ -567,12 +647,16 @@ better-sqlite3 是 `@nuxt/content` 的後端，沒有它 `nuxt dev` 起不來。
 server/database/migrations/0001_online_market.sql
 server/database/migrations/0002_shipping_requests.sql
 server/database/migrations/0003_market_categories.sql
+server/database/migrations/0004_notifications.sql
+server/database/migrations/0005_follow_open_reminder.sql
 server/utils/market.ts            純邏輯：狀態推導、權限判斷、序列化
 server/utils/marketData.ts        viewer context 組裝（避免 N+1）
 server/utils/marketOrders.ts      搶保留權（可測試的併發核心）
 server/utils/shipping.ts          寄貨單的純邏輯：金額、收件資訊驗證、狀態轉換
 server/utils/categories.ts        分類的純邏輯：名稱正規化、代稱、下一個流水號
 server/utils/admin.ts             requireAdminUser
+server/utils/notifications.ts     站內通知：文案、寫入（去重）、開賣對帳、讀取與已讀
+server/api/notifications*         鈴鐺 API（列表、標已讀）；follows/reminder 是開賣提醒開關
 server/utils/audit.ts             操作紀錄
 server/api/market/**              前台 API（活動、商品、訂單、追蹤、候補）
 server/api/admin/market/**        後台 API
@@ -582,6 +666,9 @@ app/utils/gestures.ts             手勢裁決（純函式）
 app/utils/zoom.ts                 縮放數學（純函式）
 app/stores/market.ts
 app/composables/useGuestFollows.ts
+app/composables/useNotifications.ts  通知狀態、輪詢（只在分頁可見時）、Toast
+app/utils/notifications.ts        通知的前台純函式（相對時間、種類、安全連結）
+app/components/NotificationBell.vue  鈴鐺與訊息面板
 app/middleware/admin.ts
 app/layouts/immersive.vue
 app/components/market/            MarketEntry / StoryViewer / ZoomImage /
