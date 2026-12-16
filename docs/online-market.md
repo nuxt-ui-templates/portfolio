@@ -508,6 +508,55 @@ Settings → Environment Variables 顯示的值指向 **`main`**，
 
 已修正成沿著 `cause` 往下找，三個測試隨即通過。
 
+### 10.11 `pnpm install` 在 Windows 上跳 better-sqlite3 編譯錯誤（2026-12-01）
+
+症狀：`pnpm install` 卡在 postinstall，最後是 node-gyp 拿 MSBuild 編譯
+better-sqlite3 失敗。往上翻會看到真正的第一個錯誤：
+
+```
+prebuild-install warn install The process cannot access the file because it is being used by another process.
+\\?\C:\...\better-sqlite3\build\Release\better_sqlite3.node
+```
+
+better-sqlite3 的 install script 是 `prebuild-install || node-gyp rebuild`，
+正常情況下 `prebuild-install` 會直接下載預編譯好的 `.node`，
+**根本不需要 C++ 編譯器**。它失敗了才會掉到 node-gyp，
+而這台機器的 VS2026 BuildTools 編不過去，於是整個 install 死在這裡。
+
+原因是舊的 postinstall 寫成 `nuxt prepare && npm rebuild better-sqlite3`。
+這個專案是 pnpm + `shamefully-hoist=true`，所以樹裡有兩個路徑指到
+**同一個實體檔**（hardlink，inode 一樣）：
+
+```
+node_modules/better-sqlite3
+node_modules/.pnpm/better-sqlite3@12.4.1/node_modules/better-sqlite3
+```
+
+`npm rebuild better-sqlite3` 會把 install script 兩個都跑（實測 `--foreground-scripts`
+看得到它跑了兩次），兩個 prebuild-install 同時解壓縮到同一個檔案 ——
+輸的那個拿到 EBUSY，接著就開始編譯。這不是隨機的，每次 install 都會發生。
+
+改法：別在 pnpm 的樹裡用 `npm rebuild`。改成讓 pnpm 自己建（pnpm 10
+預設擋掉依賴的 build script，要列在 `onlyBuiltDependencies` 才會跑）：
+
+```json
+"postinstall": "nuxt prepare",
+"pnpm": { "onlyBuiltDependencies": ["better-sqlite3"] }
+```
+
+pnpm 只會對 store 裡的那一份跑一次，沒有競合，prebuild-install 拿到預編譯檔就結束。
+實測：把整個套件刪掉再 `pnpm install`，install script 只跑一次，離開時 exit 0。
+
+已經裝好的樹裡，`pnpm install` 會認為不用動。要補建那個 `.node` 用：
+
+```powershell
+pnpm rebuild better-sqlite3
+```
+
+better-sqlite3 是 `@nuxt/content` 的後端，沒有它 `nuxt dev` 起不來。
+
+---
+
 ---
 
 ## 11. 檔案清單
