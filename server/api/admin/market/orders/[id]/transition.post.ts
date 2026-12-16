@@ -2,6 +2,8 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { marketOrders, marketProducts, markets, waitlistEntries } from '../../../../../database/schema'
 import type { AuditAction } from '../../../../../utils/audit'
 import type { MarketOrderStatus } from '../../../../../database/schema'
+// 同 shipping：明確匯入，不依賴 Nitro 自動匯入
+import { depositConfirmedNotice, notifySafely, createNotifications, waitlistReservedNotice } from '../../../../../utils/notifications'
 
 type TransitionAction = 'confirm_deposit' | 'confirm_sold' | 'cancel' | 'mark_expired' | 'revert_payment'
 
@@ -167,6 +169,35 @@ export default defineEventHandler(async (event) => {
         userId: outcome.promoted.order.userId
       }
     })
+  }
+
+  /**
+   * 站內通知。放在 transaction 之外、而且失敗不連坐：訂金都確認了，
+   * 不該因為訊息寫不進去就讓這次操作回報失敗。
+   */
+  if (action === 'confirm_deposit') {
+    await notifySafely('order.confirm_deposit', () => createNotifications(db, [
+      depositConfirmedNotice({
+        userId: updated.userId,
+        orderId: updated.id,
+        productName: updated.productNameSnapshot,
+        at: now
+      })
+    ]))
+  }
+
+  // 只通知「真的被輪到」的那一位 —— 第一順位，而且系統已經替他保留成功
+  if (outcome.promoted) {
+    const promoted = outcome.promoted
+
+    await notifySafely('waitlist.promote', () => createNotifications(db, [
+      waitlistReservedNotice({
+        userId: promoted.userId,
+        orderId: promoted.order.id,
+        productName: promoted.order.productNameSnapshot,
+        expiresAt: promoted.order.expiresAt
+      })
+    ]))
   }
 
   // 釋放商品後，後台要知道還有多少人在等，才能決定要不要發通知

@@ -4,6 +4,7 @@ import type { ShippingStatus } from '../../../../../database/schema'
 // Nitro 的自動匯入沒有把這個模組的輸出帶進正式 build（本機 dev 正常，
 // 線上是 ReferenceError: ... is not defined）。明確匯入，不依賴自動匯入。
 import { SHIPPING_STATUS_LABELS, canAdminTransitionShipping, toApiShippingRequest } from '../../../../../utils/shipping'
+import { createNotifications, notifySafely, shippingNotice } from '../../../../../utils/notifications'
 
 type Action = 'mark_shipped' | 'cancel'
 
@@ -83,6 +84,14 @@ export default defineEventHandler(async (event) => {
     previousValue: { status: result.previous.status },
     newValue: { status: result.updated.status }
   })
+
+  await notifySafely('shipping.' + action, () => createNotifications(db, [
+    shippingNotice({
+      userId: result.updated.userId,
+      requestId: result.updated.id,
+      status: config.status === 'shipped' ? 'shipped' : 'cancelled'
+    })
+  ]))
 
   return { request: toApiShippingRequest(result.updated) }
 })

@@ -370,6 +370,8 @@ export interface ApiMarketProduct {
   sortOrder: number
   /** 以下為「這個使用者」的個人化狀態，未登入時一律為 false/null */
   isFollowing: boolean
+  /** 開賣前 30 分鐘提醒我（只有追蹤中才可能是 true） */
+  remindBeforeOpen: boolean
   myOrderId: string | null
   myWaitlistId: string | null
   waitlistPosition: number | null
@@ -381,6 +383,7 @@ export interface ApiMarketProduct {
 export interface ViewerContext {
   userId: string | null
   followedProductIds: Set<string>
+  remindProductIds: Set<string>
   ordersByProductId: Map<string, MarketOrder>
   waitlistByProductId: Map<string, WaitlistEntry>
   waitlistPositions: Map<string, number>
@@ -391,6 +394,7 @@ export function emptyViewerContext(userId: string | null = null): ViewerContext 
   return {
     userId,
     followedProductIds: new Set(),
+    remindProductIds: new Set(),
     ordersByProductId: new Map(),
     waitlistByProductId: new Map(),
     waitlistPositions: new Map(),
@@ -432,6 +436,7 @@ export function toApiMarketProduct(
     statusLabel: PRODUCT_STATUS_LABELS[product.status],
     sortOrder: product.sortOrder,
     isFollowing: viewer.followedProductIds.has(product.id),
+    remindBeforeOpen: viewer.remindProductIds.has(product.id),
     myOrderId: myOrder?.id ?? null,
     myWaitlistId: myWaitlist?.id ?? null,
     waitlistPosition: viewer.waitlistPositions.get(product.id) ?? null,

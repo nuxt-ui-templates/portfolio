@@ -42,6 +42,7 @@ export default defineEventHandler(async (event) => {
         status: api.status,
         statusLabel: api.statusLabel,
         isFollowing: api.isFollowing,
+        remindBeforeOpen: api.remindBeforeOpen,
         myOrderId: api.myOrderId,
         myWaitlistId: api.myWaitlistId,
         waitlistPosition: api.waitlistPosition,

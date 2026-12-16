@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm'
 import { marketOrders, shippingRequests } from '../../database/schema'
+import { createNotifications, notifySafely, shippingNotice } from '../../utils/notifications'
 // Nitro 的自動匯入沒有把這個模組的輸出帶進正式 build（本機 dev 正常，
 // 線上是 ReferenceError: ... is not defined）。明確匯入，不依賴自動匯入。
 import { SHIPPABLE_ORDER_STATUSES, normalizeRecipient, summarizeShipment, toApiShippingRequest } from '../../utils/shipping'
@@ -33,6 +34,8 @@ export default defineEventHandler(async (event) => {
 
   const db = useDb()
   const now = new Date()
+
+  let created = false
 
   const request = await db.transaction(async (tx) => {
     const [existing] = await tx
@@ -98,12 +101,13 @@ export default defineEventHandler(async (event) => {
           notInArray(marketOrders.id, orderIds)
         ))
     } else {
-      const [created] = await tx
+      const [createdRow] = await tx
         .insert(shippingRequests)
         .values({ userId: user.id, ...values })
         .returning()
 
-      saved = created
+      saved = createdRow
+      created = true
     }
 
     if (!saved) {
@@ -134,6 +138,18 @@ export default defineEventHandler(async (event) => {
 
     return saved
   })
+
+  // 只有「第一次送出」才通知；之後改地址是同一張單，不重複打擾
+  if (created) {
+    await notifySafely('shipping.create', () => createNotifications(db, [
+      shippingNotice({
+        userId: user.id,
+        requestId: request.id,
+        status: 'created',
+        itemCount: orderIds.length
+      })
+    ]))
+  }
 
   return { request: toApiShippingRequest(request) }
 })

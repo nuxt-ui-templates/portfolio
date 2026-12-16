@@ -29,6 +29,20 @@
       "when": 1795746748937,
       "tag": "0003_market_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797387128380,
+      "tag": "0004_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797387268741,
+      "tag": "0005_follow_open_reminder",
+      "breakpoints": true
     }
   ]
 }

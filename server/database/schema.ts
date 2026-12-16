@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm'
-import { index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 
 /**
  * 訂單狀態。DB 只認這幾個代碼，避免自由字串出現拼寫不一致。
@@ -302,6 +302,11 @@ export const productFollows = pgTable('product_follows', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => marketProducts.id, { onDelete: 'cascade' }),
+  /**
+   * 開賣前 30 分鐘提醒我。預設關閉，要客人自己開 —— 追蹤只是書籤，
+   * 不該因為按了愛心就多出提醒。開啟時一定同時是追蹤中（同一列）。
+   */
+  remindBeforeOpen: boolean('remind_before_open').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, table => [
   uniqueIndex('product_follows_user_product_idx').on(table.userId, table.productId),
@@ -342,6 +347,34 @@ export const auditLogs = pgTable('audit_logs', {
 }, table => [
   index('audit_logs_entity_idx').on(table.entityType, table.entityId),
   index('audit_logs_created_at_idx').on(table.createdAt)
+])
+
+/**
+ * 站內通知（鈴鐺裡的訊息）。
+ *
+ * 只有「站內」：不寄信、不推播，客人打開網站才看得到。
+ * 訊息在伺服器端、事件發生的當下寫入（訂金確認、候補輪到、作品重新開放…），
+ * 客人端只讀、只標已讀，不能建立。
+ */
+export const notifications = pgTable('notifications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  /** 訊息種類。前台依它決定圖示與按鈕文字（例如「立即前往預訂」）。見 server/utils/notifications.ts */
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  body: text('body'),
+  /** 站內相對路徑，點訊息時前往。一律由伺服器端程式寫入，不接受使用者輸入 */
+  link: text('link'),
+  /**
+   * 去重用的鍵。同一個使用者、同一個鍵只會有一筆（例如「市集開賣」每場只通知一次）。
+   * 不需要去重的訊息留 null —— Postgres 的唯一索引把 null 視為彼此不同。
+   */
+  dedupeKey: text('dedupe_key'),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, table => [
+  index('notifications_user_created_idx').on(table.userId, table.createdAt),
+  uniqueIndex('notifications_user_dedupe_idx').on(table.userId, table.dedupeKey)
 ])
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -405,6 +438,7 @@ export type OrderItem = typeof orderItems.$inferSelect
 export type OrderStatus = (typeof orderStatus.enumValues)[number]
 export type UserRole = (typeof userRole.enumValues)[number]
 
+export type Notification = typeof notifications.$inferSelect
 export type Market = typeof markets.$inferSelect
 export type MarketCategory = typeof marketCategories.$inferSelect
 export type MarketProduct = typeof marketProducts.$inferSelect

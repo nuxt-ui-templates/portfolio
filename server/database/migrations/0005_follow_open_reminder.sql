@@ -1,0 +1,1 @@
+ALTER TABLE "product_follows" ADD COLUMN "remind_before_open" boolean DEFAULT false NOT NULL;

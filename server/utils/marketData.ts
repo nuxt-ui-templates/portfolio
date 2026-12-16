@@ -40,7 +40,7 @@ export async function buildViewerContext(
       .orderBy(asc(waitlistEntries.createdAt)),
     userId
       ? db
-          .select({ productId: productFollows.productId })
+          .select({ productId: productFollows.productId, remind: productFollows.remindBeforeOpen })
           .from(productFollows)
           .where(and(
             eq(productFollows.userId, userId),
@@ -76,6 +76,10 @@ export async function buildViewerContext(
 
   for (const follow of follows) {
     context.followedProductIds.add(follow.productId)
+
+    if (follow.remind) {
+      context.remindProductIds.add(follow.productId)
+    }
   }
 
   for (const order of orders) {

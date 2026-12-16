@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import { marketProducts, markets, waitlistEntries } from '../../../../database/schema'
+import { createNotifications, notifySafely, waitlistTurnNotice } from '../../../../utils/notifications'
 
 interface NotifyBody {
   productId?: string
@@ -76,6 +77,18 @@ export default defineEventHandler(async (event) => {
     .update(waitlistEntries)
     .set({ status: 'notified', notifiedAt: now, windowExpiresAt, updatedAt: now })
     .where(inArray(waitlistEntries.id, ids))
+
+  /**
+   * 站內通知只寄給上面實際被選中的那幾位（依候補先後的前 N 位），
+   * 而且商品必須已經是「開放選購」才走到這裡 —— 不是商品一重新上架就通知全部候補者。
+   */
+  await notifySafely('waitlist.notify', () => createNotifications(db, queue.map(entry => waitlistTurnNotice({
+    userId: entry.userId,
+    entryId: entry.id,
+    productName: row.product.name,
+    marketId: row.market.id,
+    productId: row.product.id
+  }))))
 
   await writeAuditLog({
     actorId: admin.id,
