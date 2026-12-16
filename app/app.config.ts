@@ -25,6 +25,16 @@ export default defineAppConfig({
    * 這些是對外公開的收款資訊，不是機密，不需要走環境變數。
    */
   market: {
+    /**
+     * 客人想先了解作品細節時的詢問管道（開賣前尤其常用）。
+     * 要換成 Facebook 粉專或 LINE，只要改這裡的網址與名稱。
+     */
+    contact: {
+      label: 'Instagram',
+      /** 句子裡用的簡稱，例如「請到IG私訊詢問」 */
+      shortLabel: 'IG',
+      url: 'https://www.instagram.com/tranquil._.island/'
+    },
     bank: {
       bankName: '請於後台設定銀行名稱',
       bankCode: '',

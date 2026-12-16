@@ -15,6 +15,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>()
 
+const contact = useAppConfig().market.contact
+
 const SPEC_LABELS: Record<string, string> = {
   dimensions: '尺寸',
   weight: '重量',
@@ -96,41 +98,54 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     >
       <div
         v-if="props.open && props.product"
-        class="fixed inset-0 z-50 overflow-y-auto bg-white dark:bg-neutral-950"
+        class="fixed inset-0 z-50 overflow-y-auto bg-paper text-neutral-800"
         role="dialog"
         aria-label="商品詳細資訊"
         :style="{ paddingTop: 'var(--market-safe-top)', paddingBottom: 'var(--market-safe-bottom)' }"
       >
         <header
-          class="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200/70 bg-white/90 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90"
+          class="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-paper/90 px-5 py-3 backdrop-blur"
         >
           <div class="min-w-0">
-            <p class="truncate text-base font-medium">
+            <p class="truncate text-base font-light tracking-[0.06em] text-neutral-900">
               {{ props.product.name }}
             </p>
             <p
-              v-if="props.product.code"
-              class="text-xs text-neutral-500"
+              v-if="props.product.category || props.product.code"
+              class="mt-0.5 flex items-center gap-2 text-[10.5px] tracking-[0.18em] text-neutral-500"
             >
-              作品編號 {{ props.product.code }}
+              <span
+                v-if="props.product.category"
+                class="text-[11px] text-neutral-700"
+              >{{ props.product.category.name }}</span>
+              <span
+                v-if="props.product.category && props.product.code"
+                class="h-2.5 w-px bg-neutral-300"
+                aria-hidden="true"
+              />
+              <span v-if="props.product.code">作品編號 {{ props.product.code }}</span>
             </p>
           </div>
-          <UButton
-            icon="i-lucide-x"
-            color="neutral"
-            variant="ghost"
+          <button
+            type="button"
+            class="-mr-[11px] grid size-10 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
             aria-label="關閉詳細資訊"
             @click="emit('close')"
-          />
+          >
+            <UIcon
+              name="i-lucide-x"
+              class="size-[18px]"
+            />
+          </button>
         </header>
 
-        <div class="mx-auto max-w-2xl px-4 py-6 space-y-8">
+        <div class="mx-auto max-w-2xl space-y-9 px-5 py-6">
           <section
             v-for="group in groupedImages"
             :key="group.label"
             class="space-y-3"
           >
-            <h2 class="text-sm tracking-wide text-neutral-500">
+            <h2 class="text-[11px] tracking-[0.22em] text-neutral-500">
               {{ group.label }}
             </h2>
             <div class="grid grid-cols-2 gap-3">
@@ -141,7 +156,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 :alt="image.alt ?? props.product.name"
                 loading="lazy"
                 decoding="async"
-                class="aspect-square w-full rounded-xl object-cover bg-neutral-100 dark:bg-neutral-900"
+                class="aspect-square w-full rounded-xs object-cover bg-paper-deep"
               >
             </div>
           </section>
@@ -150,10 +165,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             v-if="props.product.description"
             class="space-y-2"
           >
-            <h2 class="text-sm tracking-wide text-neutral-500">
+            <h2 class="text-[11px] tracking-[0.22em] text-neutral-500">
               作品介紹
             </h2>
-            <p class="whitespace-pre-line leading-relaxed">
+            <p class="whitespace-pre-line text-[15px] leading-[1.9] tracking-[0.04em]">
               {{ props.product.description }}
             </p>
           </section>
@@ -162,10 +177,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             v-if="specs.length > 0"
             class="space-y-3"
           >
-            <h2 class="text-sm tracking-wide text-neutral-500">
+            <h2 class="text-[11px] tracking-[0.22em] text-neutral-500">
               作品規格
             </h2>
-            <dl class="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <dl class="divide-y divide-neutral-200">
               <div
                 v-for="spec in specs"
                 :key="spec.key"
@@ -185,33 +200,54 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             v-if="props.product.story"
             class="space-y-2"
           >
-            <h2 class="text-sm tracking-wide text-neutral-500">
+            <h2 class="text-[11px] tracking-[0.22em] text-neutral-500">
               作品故事
             </h2>
-            <p class="whitespace-pre-line leading-relaxed text-neutral-700 dark:text-neutral-300">
+            <p class="whitespace-pre-line text-[15px] leading-[1.9] tracking-[0.04em] text-neutral-700">
               {{ props.product.story }}
             </p>
           </section>
 
           <section
             v-if="props.product.purchaseNotes"
-            class="space-y-2 rounded-xl bg-neutral-50 p-4 dark:bg-neutral-900"
+            class="market-note space-y-2 !py-4"
           >
-            <h2 class="text-sm tracking-wide text-neutral-500">
+            <h2 class="text-[11px] tracking-[0.22em] text-neutral-500">
               購買須知
             </h2>
-            <p class="whitespace-pre-line text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+            <p class="whitespace-pre-line text-[13px] leading-[1.9]">
               {{ props.product.purchaseNotes }}
             </p>
           </section>
 
-          <div class="flex items-baseline justify-between border-t border-neutral-200 pt-5 dark:border-neutral-800">
-            <span class="text-sm text-neutral-500">售價</span>
-            <span class="text-2xl">NT$ {{ props.product.price.toLocaleString('zh-TW') }}</span>
+          <section class="market-note space-y-3 !py-4">
+            <h2 class="text-[11px] tracking-[0.22em] text-neutral-500">
+              想進一步了解這件作品？
+            </h2>
+            <p class="text-[13px] leading-[1.9]">
+              尺寸、色澤、使用方式或其他細節，歡迎到 {{ contact.label }} 私訊詢問。
+            </p>
+            <a
+              :href="contact.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="market-btn market-btn--quiet !h-10 !no-underline"
+            >
+              <UIcon
+                name="i-simple-icons-instagram"
+                class="size-3.5"
+              />
+              私訊 {{ contact.label }} 詢問
+            </a>
+          </section>
+
+          <div class="flex items-baseline justify-between border-t border-neutral-200 pt-5">
+            <span class="text-[11px] tracking-[0.22em] text-neutral-500">售價</span>
+            <span class="text-[1.375rem] tracking-[0.04em] tabular-nums">NT$ {{ props.product.price.toLocaleString('zh-TW') }}</span>
           </div>
           <div class="flex items-baseline justify-between -mt-4">
-            <span class="text-sm text-neutral-500">應付訂金</span>
-            <span class="text-lg text-primary-600 dark:text-primary-400">
+            <span class="text-[11px] tracking-[0.22em] text-neutral-500">應付訂金</span>
+            <span class="text-[15px] tracking-[0.04em] tabular-nums text-neutral-600">
               NT$ {{ props.product.deposit.toLocaleString('zh-TW') }}
             </span>
           </div>

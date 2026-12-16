@@ -167,14 +167,14 @@ function formatTime(value: string) {
 <template>
   <div class="space-y-6">
     <ActionFeedback
+      compact
       :feedback="feedback"
       :on-dismiss="clearFeedback"
     />
 
-    <p class="rounded-lg bg-neutral-50 px-4 py-3 text-xs leading-relaxed text-neutral-500 dark:bg-neutral-900">
-      訂金確認之後就可以填寄貨單。同一張單可以合併多件作品，
-      <span class="text-neutral-700 dark:text-neutral-300">運費固定 {{ money(shippingFee) }}</span>，
-      取貨時以 7-ELEVEN 貨到付款支付尾款（作品金額扣掉已付訂金，再加運費）。
+    <!-- span 前後不能換行：換行會被渲染成空白，中文句子裡會多出一個斷開的空格 -->
+    <p class="market-note">
+      訂金確認之後就可以填寄貨單。同一張單可以合併多件作品，<span class="whitespace-nowrap text-neutral-900">運費固定 {{ money(shippingFee) }}</span>，取貨時以 7-ELEVEN 貨到付款支付尾款（作品金額扣掉已付訂金，再加運費）。
     </p>
 
     <!-- 已送出的寄貨單 -->
@@ -305,12 +305,11 @@ function formatTime(value: string) {
     </article>
 
     <!-- 沒有可以寄送的訂單 -->
-    <p
+    <MarketEmptyState
       v-if="eligibleOrders.length === 0 && !current"
-      class="py-16 text-center text-sm text-neutral-500"
-    >
-      還沒有可以安排寄送的作品。訂金確認之後就會出現在這裡。
-    </p>
+      title="還沒有可以安排寄送的作品。"
+      description="訂金確認之後就會出現在這裡。"
+    />
 
     <!-- 表單 -->
     <form

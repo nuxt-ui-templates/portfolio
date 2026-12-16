@@ -9,7 +9,7 @@
 </script>
 
 <template>
-  <div class="min-h-dvh bg-white">
+  <div class="min-h-dvh bg-paper">
     <slot />
   </div>
 </template>

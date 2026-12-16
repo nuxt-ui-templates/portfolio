@@ -69,7 +69,7 @@ const [{ data: navigation }, { data: files }] = await Promise.all([
     -->
     <NuxtLoadingIndicator color="var(--color-brand-500)" />
     <NuxtLayout>
-      <UMain class="relative">
+      <UMain class="relative min-h-0 flex-1">
         <NuxtPage />
       </UMain>
     </NuxtLayout>

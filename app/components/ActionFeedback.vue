@@ -12,6 +12,11 @@ defineProps<{
   feedback: ActionFeedback | null
   /** 錯誤訊息不會自己消失，給一個手動關掉的方式 */
   onDismiss?: () => void
+  /**
+   * 沒有訊息時不佔任何高度（預設會保留一行避免版面跳動）。
+   * 版面很緊的前台頁面用這個：寧可訊息出現時內容往下推一點，也不要平時就空一大塊。
+   */
+  compact?: boolean
 }>()
 
 const TONE_CLASS: Record<string, string> = {
@@ -28,9 +33,9 @@ const TONE_ICON: Record<string, string> = {
 </script>
 
 <template>
-  <!-- 高度保留一行，訊息出現與消失時版面不會上下跳 -->
+  <!-- 預設保留一行高度，訊息出現與消失時版面不會上下跳 -->
   <div
-    class="mb-4 min-h-10"
+    :class="compact ? (feedback ? 'my-4' : '') : 'mb-4 min-h-10'"
     aria-live="polite"
   >
     <Transition

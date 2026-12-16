@@ -84,7 +84,7 @@ defineExpose({ applyPinch, pan, toggleZoom, reset, zoomed, currentScale })
 <template>
   <div
     ref="container"
-    class="relative size-full overflow-hidden flex items-center justify-center bg-neutral-50"
+    class="relative size-full overflow-hidden flex items-center justify-center"
   >
     <img
       :src="props.src"

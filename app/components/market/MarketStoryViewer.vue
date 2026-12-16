@@ -362,12 +362,65 @@ onUnmounted(() => {
 /*  底部操作                                                           */
 /* ------------------------------------------------------------------ */
 
-// 白底版本：用淺色底 + 深色字，而不是整塊實色，才不會在素雅的版面上過度搶眼
+// 細框小字徽章（樣式定義在 main.css 的 .market-badge），不用整塊實色，才不會搶過作品名稱
 const statusTone: Record<MarketProduct['status'], string> = {
-  available: 'bg-primary-100 text-primary-800',
-  reserved: 'bg-amber-100 text-amber-800',
-  sold: 'bg-neutral-200 text-neutral-600'
+  available: 'market-badge--available',
+  reserved: 'market-badge--reserved',
+  sold: 'market-badge--sold'
 }
+
+/* -------------------------------------------------------------------------- */
+/*  開賣前：顯示開放時間、提供詢問管道                                         */
+/* -------------------------------------------------------------------------- */
+
+const contact = useAppConfig().market.contact
+
+const isUpcoming = computed(() => props.market.status === 'upcoming')
+const opensAtLabel = computed(() => formatOpensAt(props.market.startsAt))
+
+/**
+ * 開放時間一到就立刻重抓狀態，不用等 20 秒一次的輪詢，
+ * 停在頁面上的客人看到按鈕馬上變成可以下單。
+ *
+ * 用一次性的計時器而不是每秒跳動的 ticker：畫面上已經沒有倒數要更新了。
+ * setTimeout 的上限約 24.8 天，更遠的開放時間先睡到上限再重算。
+ * 時間到了但伺服器仍說 upcoming（兩邊時鐘有落差）時不再重排，交給輪詢接手，免得原地空轉。
+ */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
+let openingTimer: ReturnType<typeof setTimeout> | undefined
+
+function scheduleOpeningRefresh() {
+  clearTimeout(openingTimer)
+
+  if (!isUpcoming.value) {
+    return
+  }
+
+  const wait = new Date(props.market.startsAt).getTime() - Date.now()
+
+  if (wait <= 0) {
+    marketStore.refreshStatuses(props.market.id)
+
+    return
+  }
+
+  openingTimer = setTimeout(scheduleOpeningRefresh, Math.min(wait, MAX_TIMEOUT_MS))
+}
+
+onMounted(scheduleOpeningRefresh)
+watch([isUpcoming, () => props.market.startsAt], scheduleOpeningRefresh)
+onBeforeUnmount(() => clearTimeout(openingTimer))
+
+/** 開賣前「開放選購」的作品還不能買，徽章改說實話，不要跟按鈕互相矛盾 */
+const statusBadge = computed(() => {
+  const product = current.value
+
+  if (product && isUpcoming.value && product.status === 'available') {
+    return '即將開放'
+  }
+
+  return product?.statusLabel ?? ''
+})
 
 const primaryAction = computed(() => {
   const product = current.value
@@ -404,6 +457,11 @@ const primaryAction = computed(() => {
     return { kind: 'locked' as const, label: '候補優先購買時段', icon: 'i-lucide-lock' }
   }
 
+  // 開賣前所有作品都是 available 但不能下單，不能落到下面的「保留中」
+  if (isUpcoming.value && product.status === 'available') {
+    return { kind: 'upcoming' as const, label: `${opensAtLabel.value} 開放預訂`, icon: 'i-lucide-calendar-clock' }
+  }
+
   return { kind: 'locked' as const, label: '保留中', icon: 'i-lucide-lock' }
 })
 
@@ -427,13 +485,17 @@ function onPrimaryAction() {
 
 <template>
   <div
-    class="relative flex h-dvh w-full flex-col bg-white text-neutral-900"
+    class="relative flex h-dvh w-full flex-col bg-paper text-neutral-800"
     :style="{ paddingTop: 'var(--market-safe-top)', paddingBottom: 'var(--market-safe-bottom)' }"
   >
-    <!-- 頂部：進度條 + 活動名稱 -->
-    <header class="relative z-20 shrink-0 px-4 pt-3">
+    <!--
+      頂部：進度線 + 品牌與活動名稱。
+      圖示一律 18px（lucide 的線寬 2 縮到這個尺寸約等於 1.5px），
+      觸控範圍 40px 但用負 margin 把圖示本體對齊頁面左右 20px 的邊界。
+    -->
+    <header class="relative z-20 shrink-0 px-5 pt-2.5">
       <div
-        class="flex gap-1"
+        class="flex gap-[3px]"
         role="progressbar"
         :aria-valuenow="index + 1"
         :aria-valuemax="total"
@@ -441,28 +503,37 @@ function onPrimaryAction() {
         <span
           v-for="(product, i) in props.products"
           :key="product.id"
-          class="h-0.5 flex-1 overflow-hidden rounded-full bg-neutral-200"
+          class="h-[2px] flex-1 overflow-hidden bg-neutral-200"
         >
           <span
-            class="block h-full rounded-full bg-primary-500 market-animated transition-all duration-300"
-            :style="{ width: i < index ? '100%' : i === index ? '100%' : '0%' }"
+            class="block h-full market-animated transition-all duration-300"
+            :class="i === index ? 'bg-brand-600' : 'bg-brand-300'"
+            :style="{ width: i <= index ? '100%' : '0%' }"
           />
         </span>
       </div>
 
       <!-- 開啟列表的按鈕移到圖片右下角，所以這一列只剩返回與標題 -->
-      <div class="mt-3 flex items-center justify-between gap-2">
-        <UButton
-          icon="i-lucide-chevron-left"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          class="-ml-2 shrink-0"
-          aria-label="返回活動頁"
-          @click="emit('back')"
-        />
-        <div class="min-w-0 flex-1 text-center">
-          <p class="truncate text-sm text-neutral-700">
+      <div class="mt-1 grid grid-cols-[5rem_minmax(0,1fr)_5rem] items-center">
+        <div class="-ml-[11px] flex">
+          <button
+            type="button"
+            class="grid size-10 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
+            aria-label="返回活動頁"
+            @click="emit('back')"
+          >
+            <UIcon
+              name="i-lucide-chevron-left"
+              class="size-[18px]"
+            />
+          </button>
+        </div>
+
+        <div class="min-w-0 text-center leading-none">
+          <p class="mr-[-0.34em] text-[10px] tracking-[0.34em] text-neutral-500">
+            清嶼手記
+          </p>
+          <p class="mt-1.5 truncate text-[13px] tracking-[0.1em] text-neutral-800">
             {{ props.market.title }}
           </p>
         </div>
@@ -471,23 +542,27 @@ function onPrimaryAction() {
           全螢幕瀏覽器沒有站台導覽列，進來之後只有「返回」一條路。
           這裡補上回首頁與我的訂單，免得客人被困在市集裡。
         -->
-        <div class="flex shrink-0 items-center">
-          <UButton
+        <div class="-mr-[11px] flex justify-end">
+          <NuxtLink
             to="/"
-            icon="i-lucide-house"
-            color="neutral"
-            variant="ghost"
-            size="sm"
+            class="grid size-10 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
             aria-label="回首頁"
-          />
-          <UButton
+          >
+            <UIcon
+              name="i-lucide-house"
+              class="size-[18px]"
+            />
+          </NuxtLink>
+          <NuxtLink
             to="/me"
-            icon="i-lucide-receipt"
-            color="neutral"
-            variant="ghost"
-            size="sm"
+            class="grid size-10 place-items-center text-neutral-600 transition-colors hover:text-neutral-900"
             aria-label="我的訂單"
-          />
+          >
+            <UIcon
+              name="i-lucide-receipt"
+              class="size-[18px]"
+            />
+          </NuxtLink>
         </div>
       </div>
 
@@ -517,7 +592,7 @@ function onPrimaryAction() {
         ref 放進 v-for 會變成陣列，而且每切一次就重建元件，縮放狀態與動畫都會跳掉。
       -->
       <div
-        class="absolute inset-0 market-animated transition-opacity duration-150"
+        class="absolute inset-x-0 inset-y-2 market-animated transition-opacity duration-150"
         :class="switching ? 'opacity-0' : 'opacity-100'"
       >
         <MarketZoomImage
@@ -554,14 +629,15 @@ function onPrimaryAction() {
       </div>
 
       <!--
-        開啟商品列表。疊在照片右下角，半透明加陰影讓它在深淺照片上都看得見。
+        開啟商品列表。疊在照片右下角：暖白半透明底 + 一條細框，不用陰影，
+        深淺照片上都讀得到，又不會像浮在照片上的 App 按鈕。
         pointerdown / pointerup 必須 .stop：它落在右側的切換商品點擊區內，
         不擋住事件的話按一下會同時跳到下一件。
       -->
       <button
         type="button"
         aria-label="開啟商品列表"
-        class="market-animated absolute bottom-3 right-3 z-20 rounded-full bg-white/65 p-2.5 text-neutral-700 shadow-lg shadow-neutral-900/15 ring-1 ring-neutral-900/5 backdrop-blur-sm transition hover:bg-white/85 active:scale-95"
+        class="absolute bottom-3 right-5 z-20 grid size-9 place-items-center rounded-sm border border-neutral-800/10 bg-paper/80 text-neutral-600 backdrop-blur-sm transition-colors hover:bg-paper hover:text-neutral-900 active:bg-paper-deep"
         @pointerdown.stop
         @pointerup.stop
         @click.stop="sheetOpen = true"
@@ -573,78 +649,128 @@ function onPrimaryAction() {
       </button>
     </div>
 
-    <!-- 中央資訊 + 底部操作 -->
+    <!--
+      商品資訊 + 操作。版面由上而下：編號與狀態（最輕）→ 作品名稱（主角）→
+      價格（第二焦點）→ 開賣提示 → 三顆按鈕。名稱用 300 字重加大字距，
+      價格數字放大、「NT$」與訂金縮小，同一行裡就分出三個層級。
+    -->
     <footer
       v-if="current"
-      class="relative z-20 shrink-0 border-t border-neutral-100 bg-white px-4 pb-3 pt-4"
+      class="relative z-20 shrink-0 bg-paper px-5 pb-3 pt-5"
     >
       <div class="mx-auto w-full max-w-md sm:max-w-lg lg:max-w-xl">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <h1 class="truncate text-lg">
-              {{ current.name }}
-            </h1>
-            <p class="mt-0.5 text-sm text-neutral-600">
-              NT$ {{ current.price.toLocaleString('zh-TW') }}
-              <span class="text-neutral-400">．訂金 NT$ {{ current.deposit.toLocaleString('zh-TW') }}</span>
-            </p>
-            <p
+        <div class="flex min-h-[1.375rem] items-center justify-between gap-3">
+          <!-- 左上角：分類（有的話）與作品編號。分類稍微深一點，編號維持低調 -->
+          <p
+            v-if="current.category || current.code"
+            class="flex min-w-0 items-center gap-2 text-[10.5px] tracking-[0.18em] text-neutral-500"
+          >
+            <span
+              v-if="current.category"
+              class="truncate text-[11px] text-neutral-700"
+            >{{ current.category.name }}</span>
+            <span
+              v-if="current.category && current.code"
+              class="h-2.5 w-px shrink-0 bg-neutral-300"
+              aria-hidden="true"
+            />
+            <span
               v-if="current.code"
-              class="text-xs text-neutral-400"
-            >
-              作品編號 {{ current.code }}
-            </p>
-          </div>
+              class="whitespace-nowrap"
+            >作品編號 {{ current.code }}</span>
+          </p>
           <span
-            class="shrink-0 rounded-full px-2.5 py-1 text-xs"
+            class="market-badge ml-auto"
             :class="statusTone[current.status]"
           >
-            {{ current.statusLabel }}
+            {{ statusBadge }}
           </span>
         </div>
 
-        <div class="mt-4 flex items-center gap-2">
-          <UButton
-            icon="i-lucide-heart"
-            :variant="current.isFollowing ? 'solid' : 'outline'"
-            :color="current.isFollowing ? 'primary' : 'neutral'"
-            size="md"
+        <h1 class="mt-2 line-clamp-2 text-[1.3125rem] font-light leading-[1.4] tracking-[0.06em] text-neutral-900">
+          {{ current.name }}
+        </h1>
+
+        <p class="mt-3 flex items-baseline gap-3.5">
+          <span class="text-neutral-800">
+            <span class="mr-1 text-[11px] tracking-[0.14em] text-neutral-500">NT$</span><span class="text-[1.1875rem] tracking-[0.04em] tabular-nums">{{ current.price.toLocaleString('zh-TW') }}</span>
+          </span>
+          <span class="text-[11px] tracking-[0.08em] text-neutral-500">訂金 NT$ {{ current.deposit.toLocaleString('zh-TW') }}</span>
+        </p>
+
+        <!-- 開賣前：只說還不能訂，並給客人詢問細節的管道。開放時間只出現在下面的按鈕上 -->
+        <div
+          v-if="isUpcoming"
+          class="market-note mt-5"
+        >
+          <p>尚未開放訂購，</p>
+          <a
+            :href="contact.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <UIcon
+              name="i-simple-icons-instagram"
+              class="size-3.5"
+            />
+            如果需要了解細節，請到{{ contact.shortLabel }}私訊詢問
+            <UIcon
+              name="i-lucide-arrow-up-right"
+              class="size-3.5"
+            />
+          </a>
+        </div>
+
+        <!-- 三顆同高（44px）同圓角：追蹤與詳細資訊是細框次要，主要動作用品牌綠並佔滿剩餘寬度 -->
+        <div class="mt-5 flex items-stretch gap-2">
+          <button
+            type="button"
+            class="market-btn market-btn--quiet market-btn--icon shrink-0"
+            :data-active="current.isFollowing"
             :aria-label="current.isFollowing ? '取消追蹤' : '追蹤這件作品'"
             @click="emit('follow', current.id)"
-          />
-          <UButton
-            icon="i-lucide-info"
-            variant="outline"
-            color="neutral"
-            size="md"
+          >
+            <MarketHeart
+              :filled="current.isFollowing"
+              class="size-[18px]"
+              :class="current.isFollowing ? 'text-brand-700' : ''"
+            />
+          </button>
+          <button
+            type="button"
+            class="market-btn market-btn--quiet shrink-0"
             aria-label="查看商品詳細資訊"
             @click="detailOpen = true"
           >
             詳細資訊
-          </UButton>
-          <UButton
-            :icon="primaryAction?.icon"
-            :disabled="primaryAction?.kind === 'sold' || primaryAction?.kind === 'locked' || primaryAction?.kind === 'queued'"
-            color="primary"
-            size="md"
-            class="flex-1 justify-center"
+          </button>
+          <button
+            type="button"
+            class="market-btn market-btn--primary min-w-0 flex-1"
+            :data-kind="primaryAction?.kind"
+            :disabled="primaryAction?.kind === 'sold' || primaryAction?.kind === 'locked' || primaryAction?.kind === 'queued' || primaryAction?.kind === 'upcoming'"
             @click="onPrimaryAction"
           >
+            <UIcon
+              v-if="primaryAction?.icon"
+              :name="primaryAction.icon"
+              class="size-4 shrink-0 max-[389px]:hidden"
+            />
             {{ primaryAction?.label }}
-          </UButton>
+          </button>
         </div>
 
         <button
           type="button"
-          class="mx-auto mt-3 flex w-full flex-col items-center gap-0.5 text-neutral-400 transition-colors hover:text-neutral-600"
+          class="mx-auto mt-3 flex w-full items-center justify-center gap-1 text-[10.5px] tracking-[0.2em] text-neutral-500 transition-colors hover:text-neutral-800"
           aria-label="開啟商品列表"
           @click="sheetOpen = true"
         >
           <UIcon
             name="i-lucide-chevron-up"
-            class="size-4"
+            class="size-3.5"
           />
-          <span class="text-[11px]">上滑查看本次全部作品</span>
+          上滑查看本次全部作品
         </button>
       </div>
     </footer>

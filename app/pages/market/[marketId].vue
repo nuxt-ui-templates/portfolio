@@ -17,6 +17,10 @@ const loginLink = useLoginLink()
 
 const marketId = computed(() => String(route.params.marketId))
 
+// 記住瀏覽到哪（含分類篩選），「我的訂單」的返回鍵會帶客人回到這裡
+const { remember } = useMarketReturn()
+watch(() => route.fullPath, path => remember(path), { immediate: true })
+
 const { error: loadError } = await useAsyncData(
   () => `market-${marketId.value}`,
   () => marketStore.fetchMarket(marketId.value)

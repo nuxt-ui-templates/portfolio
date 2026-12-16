@@ -159,8 +159,8 @@ describe('縮圖上的標記', () => {
     const badges = document.body.querySelectorAll('[aria-label="已追蹤"]')
 
     expect(badges).toHaveLength(1)
-    // 實心靠 svg 模式 + fill-current，lucide 本身沒有實心愛心
-    expect(badges[0]?.querySelector('svg')?.getAttribute('class')).toContain('fill-current')
+    // 實心靠 MarketHeart 把路徑填滿（fill=currentColor）；lucide 的 UIcon 在這個專案填不起來
+    expect(badges[0]?.querySelector('svg')?.getAttribute('fill')).toBe('currentColor')
   })
 
   it('沒追蹤的作品不顯示愛心，也不帶陰影', async () => {

@@ -53,7 +53,7 @@ const isAdmin = computed(() => user.value?.role === 'admin')
           </NuxtLink>
           <NuxtLink
             to="/me"
-            aria-label="我的市集"
+            aria-label="我的訂單"
           >
             <UAvatar
               :src="user?.avatar ?? undefined"

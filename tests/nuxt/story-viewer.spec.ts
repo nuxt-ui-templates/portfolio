@@ -68,11 +68,11 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-async function mountViewer(products: MarketProduct[]) {
+async function mountViewer(products: MarketProduct[], marketOverrides: Partial<MarketSummary> = {}) {
   setActivePinia(createPinia())
 
   const wrapper = await mountSuspended(MarketStoryViewer, {
-    props: { market, products },
+    props: { market: { ...market, ...marketOverrides }, products },
     attachTo: document.body
   })
 
@@ -119,6 +119,67 @@ describe('測試項目 3：活動詳情顯示', () => {
     expect(bar.exists()).toBe(true)
     expect(bar.attributes('aria-valuemax')).toBe('3')
     expect(bar.element.children).toHaveLength(3)
+  })
+})
+
+describe('開賣前（upcoming）：可以預覽，但要說清楚何時能訂', () => {
+  const upcoming: Partial<MarketSummary> = {
+    status: 'upcoming',
+    statusLabel: '即將開始',
+    // 2026-12-20 12:00 UTC = 台北 20:00
+    startsAt: '2099-12-20T12:00:00.000Z',
+    endsAt: '2099-12-31T12:00:00.000Z'
+  }
+
+  // 伺服器在活動未開始時就是這樣回：作品 available，但 canPurchase 為 false
+  const preOpenProduct = () => makeProduct({ canPurchase: false })
+
+  it('按鈕顯示開放時間，而不是「保留中」', async () => {
+    const wrapper = await mountViewer([preOpenProduct()], upcoming)
+    const text = wrapper.text()
+
+    expect(text).toContain('12/20 20:00 開放預訂')
+    expect(text).not.toContain('保留中')
+    expect(text).not.toContain('送出訂單')
+  })
+
+  it('主按鈕是停用的，徽章改成「即將開放」', async () => {
+    const wrapper = await mountViewer([preOpenProduct()], upcoming)
+    const buttons = wrapper.findAll('footer button')
+    const primary = buttons.find(button => button.text().includes('開放預訂'))
+
+    expect(primary?.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('即將開放')
+    expect(wrapper.text()).not.toContain('開放選購')
+  })
+
+  it('提供 IG 私訊詢問的連結', async () => {
+    const wrapper = await mountViewer([preOpenProduct()], upcoming)
+    const link = wrapper.find('footer a[href*="instagram.com/tranquil._.island"]')
+
+    expect(link.exists()).toBe(true)
+    expect(link.text()).toContain('如果需要了解細節，請到IG私訊詢問')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toContain('noopener')
+  })
+
+  it('提示只說尚未開放訂購，開放時間與倒數只留在按鈕上', async () => {
+    const wrapper = await mountViewer([preOpenProduct()], upcoming)
+    const note = wrapper.find('footer .market-note')
+
+    expect(note.text()).toContain('尚未開放訂購')
+    expect(note.text()).not.toContain('12/20')
+    expect(note.text()).not.toContain('開放預訂')
+    expect(note.text()).not.toContain('還有')
+    expect(wrapper.text()).not.toContain('還有')
+  })
+
+  it('活動進行中不顯示尚未開放的提示', async () => {
+    const wrapper = await mountViewer([makeProduct()])
+
+    expect(wrapper.text()).not.toContain('尚未開放訂購')
+    expect(wrapper.find('footer .market-note').exists()).toBe(false)
+    expect(wrapper.text()).toContain('送出訂單')
   })
 })
 
@@ -226,6 +287,17 @@ describe('測試項目 12：追蹤', () => {
     expect(button).toBeTruthy()
   })
 
+  it('已追蹤的愛心是實心，沒追蹤是空心', async () => {
+    const heartOf = (wrapper: Awaited<ReturnType<typeof mountViewer>>) =>
+      wrapper.findAll('button')
+        .find(item => /追蹤這件作品|取消追蹤/.test(item.attributes('aria-label') ?? ''))!
+        .find('svg')
+
+    // 描邊愛心換成實心：fill 不能是 none，否則客人看不出有沒有點到
+    expect((await mountViewer([makeProduct({ isFollowing: true })]).then(heartOf)).attributes('fill')).toBe('currentColor')
+    expect((await mountViewer([makeProduct({ isFollowing: false })]).then(heartOf)).attributes('fill')).toBe('none')
+  })
+
   it('追蹤按鈕與購買按鈕是分開的兩顆，不會互相觸發', async () => {
     const wrapper = await mountViewer([makeProduct()])
 
@@ -240,6 +312,27 @@ describe('測試項目 12：追蹤', () => {
 
     expect(wrapper.emitted('order')?.[0]).toEqual(['product-1'])
     expect(wrapper.emitted('follow')).toBeUndefined()
+  })
+})
+
+describe('作品資訊左上角的分類', () => {
+  const category = { id: 'cat-1', name: '森野', slug: 'senya' }
+
+  it('有分類時，分類名稱和作品編號並排在左上角', async () => {
+    const wrapper = await mountViewer([makeProduct({ category })])
+    const line = wrapper.find('p.flex.min-w-0')
+
+    expect(line.exists()).toBe(true)
+    expect(line.text()).toContain('森野')
+    expect(line.text()).toContain('作品編號 TI-01')
+    expect(line.text().indexOf('森野')).toBeLessThan(line.text().indexOf('作品編號'))
+  })
+
+  it('沒有分類時只顯示作品編號，不留空的分隔線', async () => {
+    const wrapper = await mountViewer([makeProduct({ category: null })])
+
+    expect(wrapper.text()).toContain('作品編號 TI-01')
+    expect(wrapper.find('span.w-px').exists()).toBe(false)
   })
 })
 

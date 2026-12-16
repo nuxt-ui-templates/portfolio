@@ -272,11 +272,9 @@ function onHandleUp() {
                     aria-label="已追蹤"
                     title="已追蹤"
                   >
-                    <!-- lucide 沒有實心愛心，用 svg 模式把描邊圖形填滿 -->
-                    <UIcon
-                      name="i-lucide-heart"
-                      mode="svg"
-                      class="size-3 fill-current text-primary-600"
+                    <MarketHeart
+                      filled
+                      class="size-3 text-brand-700"
                     />
                   </span>
                 </div>

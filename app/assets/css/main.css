@@ -23,6 +23,142 @@
   --color-brand-800: #5a6a4c;
   --color-brand-900: #4a5740;
   --color-brand-950: #272f21;
+
+  /*
+   * 市集頁的底色。暖白而不是純白，照片旁邊才不會像貼在螢幕上；
+   * 文字用 Nuxt UI 的 neutral（stone，本來就偏暖的灰褐），不另外發明一套灰。
+   * 品牌綠只出現在狀態、主要按鈕與進度線這幾個小面積。
+   */
+  --color-paper: #faf8f4;
+  --color-paper-deep: #f2eee6;
+}
+
+/*
+ * 市集商品頁的視覺語彙，集中在這裡是為了「同一種東西只有一種長相」：
+ * 按鈕高度 44px（也是手機觸控的下限）、圓角 4px，徽章與提示圓角 2px，
+ * 邊框統一用 neutral-300。每個元件各自寫 class 的話，改一次就要找十個地方。
+ *
+ * 刻意不放進 @layer components：開發模式下另一份樣式表會先宣告 components 層，
+ * 讓層級順序變成 components < base，Tailwind 的 reset（button { border-radius: 0;
+ * background: transparent }）就會蓋掉這裡的按鈕樣式，而正式建置的順序又不同。
+ * 不分層的規則在兩邊都贏過所有 layer，行為才一致；
+ * 代價是 utility class 蓋不過它，要覆寫請用 ! 前綴。
+ */
+.market-btn {
+  @apply inline-flex h-11 items-center justify-center gap-1.5 rounded-sm border border-transparent px-4 text-[13px] leading-none tracking-[0.08em] whitespace-nowrap transition-colors duration-200;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.market-btn:focus-visible {
+  @apply outline outline-1 outline-offset-2 outline-brand-700;
+}
+
+.market-btn:disabled {
+  @apply cursor-not-allowed;
+}
+
+/* 次要：細框、透明底，只靠文字說話 */
+.market-btn--quiet {
+  @apply border-neutral-300 bg-transparent text-neutral-700;
+}
+
+.market-btn--quiet:hover {
+  @apply border-neutral-400 text-neutral-900;
+}
+
+/* 已追蹤：品牌綠淡底，不是整顆填色，免得跟主要按鈕搶 */
+.market-btn--quiet[data-active='true'] {
+  @apply border-brand-500 bg-brand-50 text-brand-800;
+}
+
+.market-btn--icon {
+  @apply w-11 px-0;
+}
+
+/* 列表裡的按鈕：同樣的語彙，只是矮一點（36px），不搶過整列的內容 */
+.market-btn--sm {
+  @apply h-9 px-3.5 text-[12px];
+}
+
+/* 分頁：細底線 + 品牌綠，不是 Bootstrap 的方塊分頁 */
+.market-tab {
+  @apply relative flex min-h-11 min-w-0 items-center justify-center gap-1.5 border-b-2 border-transparent px-1 pb-3 pt-2.5 text-[13px] leading-none tracking-[0.08em] whitespace-nowrap text-neutral-500 transition-colors;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.market-tab:hover {
+  @apply text-neutral-800;
+}
+
+.market-tab:focus-visible {
+  @apply outline outline-1 -outline-offset-2 outline-brand-700;
+}
+
+.market-tab[aria-selected='true'] {
+  @apply border-brand-500 text-brand-800;
+}
+
+/* 數量：細框小數字，不是實心圓點 */
+.market-tab-count {
+  @apply rounded-xs border border-neutral-300 px-1 py-px text-[10px] leading-[1.3] tabular-nums tracking-normal text-neutral-500;
+}
+
+.market-tab[aria-selected='true'] .market-tab-count {
+  @apply border-brand-300 bg-brand-50 text-brand-800;
+}
+
+/* 主要：品牌綠 + 深綠褐字（白字在 #a7be8c 上對比只有 2:1，看不清楚） */
+.market-btn--primary {
+  @apply border-brand-500 bg-brand-500 text-brand-950;
+}
+
+.market-btn--primary:hover:not(:disabled) {
+  @apply border-brand-400 bg-brand-400;
+}
+
+.market-btn--primary:active:not(:disabled) {
+  @apply border-brand-600 bg-brand-600;
+}
+
+/* 還不能按（開賣前、候補中）：淡綠底，仍然看得出是這個頁面的主要動作 */
+.market-btn--primary:disabled {
+  @apply border-brand-200 bg-brand-100 text-brand-800;
+}
+
+/* 已售完、保留中：退成中性灰，跟「只是還沒開始」區分開 */
+.market-btn--primary:disabled[data-kind='sold'],
+.market-btn--primary:disabled[data-kind='locked'] {
+  @apply border-neutral-200 bg-paper-deep text-neutral-500;
+}
+
+/* 狀態徽章：細框小字，不是 App 風的膠囊 */
+.market-badge {
+  @apply inline-flex items-center rounded-xs border py-0.5 pl-2 pr-[6.5px] text-[10.5px] leading-[1.4] tracking-[0.14em] whitespace-nowrap;
+}
+
+.market-badge--available {
+  @apply border-brand-300 bg-brand-50 text-brand-800;
+}
+
+.market-badge--reserved {
+  @apply border-[#dccfae] bg-[#f7f1e4] text-[#7a6232];
+}
+
+.market-badge--sold {
+  @apply border-neutral-300 bg-transparent text-neutral-500;
+}
+
+/* 編輯註記：暖白底 + 一條細綠線，像書頁邊的批註，不是促銷橫幅 */
+.market-note {
+  @apply rounded-r-xs border-l-2 border-brand-400 bg-brand-50/70 py-3 pl-3.5 pr-3 text-[12px] leading-[1.9] tracking-[0.06em] text-neutral-600;
+}
+
+.market-note a {
+  @apply inline-flex items-center gap-1.5 underline decoration-neutral-300 underline-offset-[5px] transition-colors;
+}
+
+.market-note a:hover {
+  @apply text-neutral-900 decoration-neutral-500;
 }
 
 /* 全螢幕市集瀏覽器用；iOS 需要 env() 才不會被瀏海與 home indicator 蓋住 */
