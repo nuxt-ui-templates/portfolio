@@ -220,7 +220,12 @@ export const useMarketStore = defineStore('market', () => {
         products: MarketProduct[]
         categories: MarketCategory[]
         uncategorizedCount: number
-      }>(`/api/market/markets/${marketId}`)
+      }>(`/api/market/markets/${marketId}`, {
+        // 剛進站常遇到 serverless 與資料庫冷啟動，隔一下再試通常就好。
+        // 404 不在 ofetch 的重試名單裡，不會多打
+        retry: 2,
+        retryDelay: 800
+      })
 
       currentMarket.value = data.market
       categories.value = data.categories ?? []

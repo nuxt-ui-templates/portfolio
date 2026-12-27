@@ -90,8 +90,8 @@ const heroImages = computed(() => (
         >
           <NuxtImg
             fit="cover"
-            sizes="(max-width: 640px) 128px, (max-width: 1024px) 144px, 152px"
-            class="mx-auto w-32 sm:w-36 md:w-38"
+            sizes="108px"
+            class="mx-auto w-27"
             :src="global.picture?.light!"
             :alt="global.picture?.alt!"
             placeholder

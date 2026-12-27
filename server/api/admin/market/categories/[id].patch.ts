@@ -39,6 +39,14 @@ export default defineEventHandler(async (event) => {
     ? existing.description
     : (String(body.description ?? '').trim().slice(0, 300) || null)
 
+  const defaultDescription = body?.defaultDescription === undefined
+    ? existing.defaultDescription
+    : (String(body.defaultDescription ?? '').trim() || null)
+
+  const defaultDimensions = body?.defaultDimensions === undefined
+    ? existing.defaultDimensions
+    : (String(body.defaultDimensions ?? '').trim() || null)
+
   const sortOrder = Number(body?.sortOrder)
 
   const [updated] = await db
@@ -47,6 +55,8 @@ export default defineEventHandler(async (event) => {
       name,
       slug,
       description,
+      defaultDescription,
+      defaultDimensions,
       sortOrder: Number.isFinite(sortOrder) ? sortOrder : existing.sortOrder,
       updatedAt: new Date()
     })

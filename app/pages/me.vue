@@ -101,6 +101,21 @@ const form = reactive({
 
 const formError = ref<string | null>(null)
 
+/**
+ * 購買須知每場市集只要同意一次。
+ * 這場已經送過任何一筆匯款資料，就代表同意過了。
+ */
+const needsTerms = computed(() => {
+  const current = marketStore.myOrders.find(order => order.id === paymentOrderId.value)
+
+  if (!current) {
+    return false
+  }
+
+  return !marketStore.myOrders.some(order => order.marketId === current.marketId && order.payment)
+})
+const termsAccepted = ref(false)
+
 function openPaymentForm(order: MarketOrder) {
   paymentOrderId.value = order.id
   form.bankLast5 = order.payment?.bankLast5 ?? ''
@@ -108,10 +123,17 @@ function openPaymentForm(order: MarketOrder) {
   form.paidAt = localDateTimeValue(order.payment ? new Date(order.payment.paidAt) : new Date())
   form.note = order.payment?.note ?? ''
   formError.value = null
+  termsAccepted.value = false
 }
 
 async function submitPayment() {
   if (!paymentOrderId.value) {
+    return
+  }
+
+  if (needsTerms.value && !termsAccepted.value) {
+    formError.value = '請先閱讀並勾選同意購買須知'
+
     return
   }
 
@@ -200,7 +222,7 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
 
     <header class="mt-3">
       <p class="text-[10px] tracking-[0.34em] text-neutral-500">
-        清嶼手記
+        Tranquil Island
       </p>
       <h1 class="mt-2 text-[1.625rem] font-light leading-[1.3] tracking-[0.08em] text-neutral-900">
         我的訂單
@@ -222,7 +244,7 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
       </p>
       <a
         :href="loginLink"
-        class="market-btn market-btn--primary mt-6"
+        class="market-btn market-btn--primary mt-6 text-white!"
       >
         <UIcon
           name="i-simple-icons-google"
@@ -523,6 +545,15 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
         <div class="space-y-4">
           <MarketBankInfo />
 
+          <template v-if="needsTerms">
+            <MarketPurchaseTerms />
+            <UCheckbox
+              v-model="termsAccepted"
+              label="我已閱讀並同意購買須知"
+              required
+            />
+          </template>
+
           <UFormField
             label="匯款帳號末五碼"
             required
@@ -592,6 +623,7 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
             color="primary"
             class="flex-1 justify-center"
             :loading="submitting"
+            :disabled="needsTerms && !termsAccepted"
             @click="submitPayment"
           >
             送出

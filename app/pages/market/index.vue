@@ -5,7 +5,7 @@ await useAsyncData('market-list', () => marketStore.fetchMarkets())
 
 useSeoMeta({
   title: '線上市集 Online Market',
-  description: '清嶼手記線上市集，像翻閱限時動態一樣瀏覽本次的陶藝作品，追蹤、選購與候補都在同一個介面完成。',
+  description: 'Tranquil Island 線上市集，像翻閱限時動態一樣瀏覽本次的陶藝作品，追蹤、選購與候補都在同一個介面完成。',
   ogTitle: '線上市集 Online Market｜清嶼 Tranquil Island',
   ogDescription: '像翻閱限時動態一樣瀏覽本次的陶藝作品。'
 })

@@ -27,12 +27,20 @@ const { error: loadError } = await useAsyncData(
 )
 
 if (loadError.value) {
-  throw createError({ statusCode: 404, statusMessage: '找不到這場市集', fatal: true })
+  // 只有伺服器明確說沒有（404，或網址的 id 格式不對 400）才算找不到。
+  // 冷啟動、逾時、資料庫一時連不上也報 404 的話，客人會以為市集被下架了
+  const notFound = [400, 404].includes(loadError.value.statusCode ?? 0)
+
+  throw createError({
+    statusCode: notFound ? 404 : 503,
+    statusMessage: notFound ? '找不到這場市集' : '市集暫時連不上，請重新整理再試一次',
+    fatal: true
+  })
 }
 
 useSeoMeta({
   title: () => marketStore.currentMarket?.title ?? '線上市集',
-  description: () => marketStore.currentMarket?.description ?? '清嶼手記線上市集'
+  description: () => marketStore.currentMarket?.description ?? 'Tranquil Island 線上市集'
 })
 
 /* ---------------------------------------------------------------- */
@@ -397,6 +405,8 @@ function goBack() {
           </dl>
 
           <MarketBankInfo />
+
+          <MarketPurchaseTerms />
         </div>
       </template>
 

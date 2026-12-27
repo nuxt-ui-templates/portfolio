@@ -104,8 +104,8 @@ describe('測試項目 7：放大後可以拖曳照片', () => {
 })
 
 describe('transform 輸出', () => {
-  it('使用 translate3d 觸發合成層，避免放大拖曳時掉幀', () => {
+  it('用 2D 的 translate，避免圖片停在低解析度的合成層（放大會糊）', () => {
     expect(toTransform({ scale: 2, offsetX: 10, offsetY: -5 }))
-      .toBe('translate3d(10px, -5px, 0) scale(2)')
+      .toBe('translate(10px, -5px) scale(2)')
   })
 })

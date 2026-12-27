@@ -25,6 +25,12 @@ export default defineAppConfig({
    * 這些是對外公開的收款資訊，不是機密，不需要走環境變數。
    */
   market: {
+    /** 全部作品共用的購買須知。每場市集第一次送匯款資料時要勾選同意。 */
+    purchaseTerms: [
+      '作品皆為手工製作保有手感肌理，作品的尺寸存在些微誤差。',
+      '作品在燒製過程中會產生小黑點、裂紋開片、氣孔、顆粒皆屬於正常現象不影響使用。',
+      '商品會因觀看螢幕不同與實際作品存在些微的色差。'
+    ],
     /**
      * 客人想先了解作品細節時的詢問管道（開賣前尤其常用）。
      * 要換成 Facebook 粉專或 LINE，只要改這裡的網址與名稱。
@@ -36,10 +42,10 @@ export default defineAppConfig({
       url: 'https://www.instagram.com/tranquil._.island/'
     },
     bank: {
-      bankName: '請於後台設定銀行名稱',
-      bankCode: '',
-      accountName: '清嶼手記',
-      accountNumber: '',
+      bankName: '國泰銀行',
+      bankCode: '013',
+      accountName: '詹O霖',
+      accountNumber: '117506213813',
       note: '匯款後請回到「我的訂單」填寫帳號末五碼，我們核對入帳後會再與你聯繫。'
     }
   },

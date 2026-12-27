@@ -55,7 +55,7 @@ const image = computed(() => featured.value?.coverImage || props.fallbackImage |
         <div class="relative aspect-[16/10] overflow-hidden sm:col-span-2 sm:aspect-auto">
           <img
             :src="image"
-            alt="清嶼手記線上市集作品"
+            alt="Tranquil Island 線上市集作品"
             loading="lazy"
             decoding="async"
             class="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"

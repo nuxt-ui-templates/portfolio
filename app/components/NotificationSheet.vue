@@ -270,7 +270,7 @@ function hasLink(item: AppNotification) {
             <header class="flex items-center justify-between gap-3 px-5 pb-1 pt-2 sm:pt-4">
               <div class="min-w-0">
                 <p class="text-[10px] tracking-[0.34em] text-neutral-500">
-                  清嶼手記
+                  Tranquil Island
                 </p>
                 <h2
                   id="notif-title"

@@ -43,6 +43,13 @@
       "when": 1797387268741,
       "tag": "0005_follow_open_reminder",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798329600000,
+      "tag": "0006_category_product_defaults",
+      "breakpoints": true
     }
   ]
 }

@@ -15,8 +15,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>()
 
-const contact = useAppConfig().market.contact
-
 const SPEC_LABELS: Record<string, string> = {
   dimensions: '尺寸',
   weight: '重量',
@@ -220,26 +218,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             </p>
           </section>
 
-          <section class="market-note space-y-3 !py-4">
-            <h2 class="text-[11px] tracking-[0.22em] text-neutral-500">
-              想進一步了解這件作品？
-            </h2>
-            <p class="text-[13px] leading-[1.9]">
-              尺寸、色澤、使用方式或其他細節，歡迎到 {{ contact.label }} 私訊詢問。
-            </p>
-            <a
-              :href="contact.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="market-btn market-btn--quiet !h-10 !no-underline"
-            >
-              <UIcon
-                name="i-simple-icons-instagram"
-                class="size-3.5"
-              />
-              私訊 {{ contact.label }} 詢問
-            </a>
-          </section>
+          <MarketPurchaseTerms />
 
           <div class="flex items-baseline justify-between border-t border-neutral-200 pt-5">
             <span class="text-[11px] tracking-[0.22em] text-neutral-500">售價</span>

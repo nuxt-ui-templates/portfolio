@@ -11,6 +11,9 @@ export default defineEventHandler(async (event) => {
   const name = normalizeCategoryName(body?.name)
   const description = String(body?.description ?? '').trim().slice(0, 300) || null
 
+  const defaultDescription = String(body?.defaultDescription ?? '').trim() || null
+  const defaultDimensions = String(body?.defaultDimensions ?? '').trim() || null
+
   const db = useDb()
 
   const existing = await db.select({ slug: marketCategories.slug }).from(marketCategories)
@@ -24,6 +27,8 @@ export default defineEventHandler(async (event) => {
       name,
       slug,
       description,
+      defaultDescription,
+      defaultDimensions,
       sortOrder: Number.isFinite(sortOrder) ? sortOrder : existing.length * 10
     })
     .returning()

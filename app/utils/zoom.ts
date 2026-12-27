@@ -101,5 +101,5 @@ export function panBy(state: ZoomState, dx: number, dy: number, width: number, h
 }
 
 export function toTransform(state: ZoomState): string {
-  return `translate3d(${state.offsetX}px, ${state.offsetY}px, 0) scale(${state.scale})`
+  return `translate(${state.offsetX}px, ${state.offsetY}px) scale(${state.scale})`
 }

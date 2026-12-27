@@ -536,7 +536,7 @@ function onPrimaryAction() {
 
         <div class="min-w-0 text-center leading-none">
           <p class="mr-[-0.34em] text-[10px] tracking-[0.34em] text-neutral-500">
-            清嶼手記
+            Tranquil Island
           </p>
           <p class="mt-1.5 truncate text-[13px] tracking-[0.1em] text-neutral-800">
             {{ props.market.title }}

@@ -96,6 +96,19 @@ describe('後台作品分類', () => {
     expect(posted).toMatchObject({ name: '苔色', slug: 'taise' })
   })
 
+  it('預設的作品介紹與尺寸會一起送出', async () => {
+    const wrapper = await mountPage()
+
+    await wrapper.find('input[placeholder="森野"]').setValue('苔色')
+    await wrapper.find('textarea').setValue('手捏的苔色小器')
+    await wrapper.find('input[placeholder*="高 12"]').setValue('高 8 cm')
+    await wrapper.find('form').trigger('submit')
+
+    await vi.waitFor(() => expect(posted).not.toBeNull())
+
+    expect(posted).toMatchObject({ defaultDescription: '手捏的苔色小器', defaultDimensions: '高 8 cm' })
+  })
+
   it('名稱空白時擋在前端，不白跑一趟', async () => {
     const wrapper = await mountPage()
 

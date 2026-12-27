@@ -5,6 +5,8 @@ interface AdminCategory {
   id: string
   name: string
   slug: string
+  defaultDescription: string | null
+  defaultDimensions: string | null
   productCount: number
 }
 
@@ -155,6 +157,29 @@ watch(() => form.categoryId, (categoryId) => {
 
   if (suggestion) {
     form.name = suggestion
+  }
+})
+
+/**
+ * 新增作品時選了分類，帶入該分類的預設作品介紹與尺寸。
+ * 只覆蓋空欄位，或上一個分類帶進來、還沒改過的內容。
+ */
+watch(() => form.categoryId, (categoryId, previousId) => {
+  if (!creating.value) {
+    return
+  }
+
+  const next = categories.value.find(category => category.id === categoryId)
+  const previous = categories.value.find(category => category.id === previousId)
+
+  if (!form.description.trim() || form.description === previous?.defaultDescription) {
+    form.description = next?.defaultDescription ?? ''
+  }
+
+  const dimensions = form.specifications.dimensions ?? ''
+
+  if (!dimensions.trim() || dimensions === previous?.defaultDimensions) {
+    form.specifications.dimensions = next?.defaultDimensions ?? ''
   }
 })
 

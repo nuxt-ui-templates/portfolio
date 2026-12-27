@@ -14,6 +14,8 @@ interface AdminCategory {
   name: string
   slug: string
   description: string | null
+  defaultDescription: string | null
+  defaultDimensions: string | null
   sortOrder: number
   productCount: number
 }
@@ -34,6 +36,8 @@ const form = reactive({
   name: '',
   slug: '',
   description: '',
+  defaultDescription: '',
+  defaultDimensions: '',
   sortOrder: 0
 })
 
@@ -47,6 +51,8 @@ function resetForm() {
   form.name = ''
   form.slug = ''
   form.description = ''
+  form.defaultDescription = ''
+  form.defaultDimensions = ''
   form.sortOrder = categories.value.length * 10
   formError.value = null
 }
@@ -58,6 +64,8 @@ function startEdit(category: AdminCategory) {
   form.name = category.name
   form.slug = category.slug
   form.description = category.description ?? ''
+  form.defaultDescription = category.defaultDescription ?? ''
+  form.defaultDimensions = category.defaultDimensions ?? ''
   form.sortOrder = category.sortOrder
   formError.value = null
 }
@@ -76,6 +84,8 @@ async function save() {
     name: form.name.trim(),
     slug: form.slug.trim(),
     description: form.description.trim(),
+    defaultDescription: form.defaultDescription.trim(),
+    defaultDimensions: form.defaultDimensions.trim(),
     sortOrder: Number(form.sortOrder) || 0
   }
 
@@ -258,6 +268,23 @@ async function remove(category: AdminCategory) {
             <UInput
               v-model="form.description"
               placeholder="選填，例如：以森林為題的手捏系列"
+            />
+          </UFormField>
+
+          <UFormField
+            label="作品介紹（預設）"
+            help="新增作品時選這個分類會自動帶入，之後可以個別修改"
+          >
+            <UTextarea
+              v-model="form.defaultDescription"
+              :rows="3"
+            />
+          </UFormField>
+
+          <UFormField label="尺寸（預設）">
+            <UInput
+              v-model="form.defaultDimensions"
+              placeholder="選填，例如：高 12 × 寬 8 cm"
             />
           </UFormField>
 

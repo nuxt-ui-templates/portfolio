@@ -154,6 +154,9 @@ export const marketCategories = pgTable('market_categories', {
   /** 網址用的代稱（?c=senya）。沒填的話由伺服器產生。 */
   slug: text('slug').notNull(),
   description: text('description'),
+  /** 新增作品時帶入的預設「作品介紹」與「尺寸」，只是起始值，作品上可以再改 */
+  defaultDescription: text('default_description'),
+  defaultDimensions: text('default_dimensions'),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()

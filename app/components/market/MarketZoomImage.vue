@@ -93,7 +93,7 @@ defineExpose({ applyPinch, pan, toggleZoom, reset, zoomed, currentScale })
       :fetchpriority="props.priority === 'eager' ? 'high' : 'low'"
       decoding="async"
       draggable="false"
-      class="max-h-full max-w-full object-contain will-change-transform select-none"
+      class="max-h-full max-w-full object-contain select-none"
       :class="animating ? 'market-animated transition-transform duration-200 ease-out' : ''"
       :style="{ transform: toTransform(zoom) }"
     >
