@@ -377,6 +377,36 @@ describe('作品資訊左上角的分類', () => {
   })
 })
 
+describe('上滑開啟全部作品', () => {
+  function swipe(element: Element, dx: number, dy: number) {
+    const start = { bubbles: true, pointerId: 1, clientX: 200, clientY: 700 }
+
+    element.dispatchEvent(new PointerEvent('pointerdown', start))
+    element.dispatchEvent(new PointerEvent('pointerup', { ...start, clientX: 200 + dx, clientY: 700 + dy }))
+  }
+
+  const sheetOpen = (wrapper: Awaited<ReturnType<typeof mountViewer>>) =>
+    wrapper.findComponent({ name: 'MarketSnapshotSheet' }).props('open')
+
+  it('在照片下方的商品資訊區上滑也會開啟', async () => {
+    const wrapper = await mountViewer([makeProduct()])
+
+    swipe(wrapper.find('footer h1').element, 0, -120)
+    await wrapper.vm.$nextTick()
+
+    expect(sheetOpen(wrapper)).toBe(true)
+  })
+
+  it('在資訊區左右滑不會開啟', async () => {
+    const wrapper = await mountViewer([makeProduct()])
+
+    swipe(wrapper.find('footer h1').element, -120, 0)
+    await wrapper.vm.$nextTick()
+
+    expect(sheetOpen(wrapper)).toBe(false)
+  })
+})
+
 describe('連點右側快速翻閱（手動測試發現的回歸）', () => {
   /** 模擬一次沒有位移的點擊：pointerdown → pointerup 同一個座標 */
   function tap(surface: Element, clientX: number, clientY = 400) {

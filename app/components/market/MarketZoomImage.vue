@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
   priority: 'lazy'
 })
 
-const emit = defineEmits<{ zoomChange: [boolean] }>()
+const emit = defineEmits<{ zoomChange: [boolean], loaded: [] }>()
 
 const container = ref<HTMLElement | null>(null)
 const { width, height } = useElementSize(container)
@@ -116,6 +116,7 @@ defineExpose({ applyPinch, pan, toggleZoom, reset, zoomed, currentScale })
       :fetchpriority="props.priority === 'eager' ? 'high' : 'low'"
       decoding="async"
       draggable="false"
+      @load="emit('loaded')"
       @error="failed = true"
       class="max-h-full max-w-full object-contain select-none"
       :class="animating ? 'market-animated transition-transform duration-200 ease-out' : ''"

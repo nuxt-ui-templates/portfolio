@@ -42,6 +42,7 @@ const { loggedIn } = useUserSession()
 const index = ref(Math.max(0, props.products.findIndex(product => product.id === props.initialProductId)))
 const sheetOpen = ref(false)
 const detailOpen = ref(false)
+const photoLoaded = ref(false)
 const zoomed = ref(false)
 const viewed = ref(new Set<number>([0]))
 
@@ -373,6 +374,43 @@ function handleTap(event: PointerEvent) {
   lastTapAt = now
 }
 
+/*
+ * 照片以外的地方（頂部列、商品資訊區）也能上滑開啟列表，整個畫面都算數。
+ * 這裡只認「上滑」：左右切換與縮放仍限定在照片上。
+ * 刻意不做 pointer capture，否則按鈕的 click 會被搶走。
+ */
+let outsideStart: { id: number, x: number, y: number } | null = null
+
+function onOutsidePointerDown(event: PointerEvent) {
+  const inSurface = surface.value?.contains(event.target as Node)
+
+  // 第二根手指放下就放棄：那不是單指上滑
+  outsideStart = inSurface || outsideStart || sheetOpen.value || detailOpen.value
+    ? null
+    : { id: event.pointerId, x: event.clientX, y: event.clientY }
+}
+
+function onOutsidePointerUp(event: PointerEvent) {
+  const start = outsideStart
+  outsideStart = null
+
+  if (!start || start.id !== event.pointerId) {
+    return
+  }
+
+  const intent = resolveGestureIntent({
+    zoomed: false,
+    sheetOpen: false,
+    pointers: 1,
+    dx: event.clientX - start.x,
+    dy: event.clientY - start.y
+  })
+
+  if (intent === 'open-sheet') {
+    sheetOpen.value = true
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /*  鍵盤與輪詢                                                         */
 /* ------------------------------------------------------------------ */
@@ -549,13 +587,16 @@ function onPrimaryAction() {
   <div
     class="relative flex h-dvh w-full flex-col bg-paper text-neutral-800"
     :style="{ paddingTop: 'var(--market-safe-top)', paddingBottom: 'var(--market-safe-bottom)' }"
+    @pointerdown="onOutsidePointerDown"
+    @pointerup="onOutsidePointerUp"
+    @pointercancel="outsideStart = null"
   >
     <!--
       頂部：進度線 + 品牌與活動名稱。
       圖示一律 18px（lucide 的線寬 2 縮到這個尺寸約等於 1.5px），
       觸控範圍 40px 但用負 margin 把圖示本體對齊頁面左右 20px 的邊界。
     -->
-    <header class="relative z-20 shrink-0 px-5 pt-2.5">
+    <header class="relative z-20 shrink-0 touch-none px-5 pt-2.5">
       <div
         class="flex gap-[3px]"
         role="progressbar"
@@ -668,8 +709,14 @@ function onPrimaryAction() {
           :alt="current?.name ?? ''"
           priority="eager"
           @zoom-change="zoomed = $event"
+          @loaded="photoLoaded = true"
         />
       </div>
+
+      <MarketZoomHint
+        :ready="photoLoaded"
+        :zoomed="zoomed"
+      />
 
       <!-- 前後各一件先下載，但不佔版面也不接手勢 -->
       <img
@@ -723,7 +770,7 @@ function onPrimaryAction() {
     -->
     <footer
       v-if="current"
-      class="relative z-20 shrink-0 bg-paper px-5 pb-3 pt-5"
+      class="relative z-20 shrink-0 touch-none select-none bg-paper px-5 pb-3 pt-5"
     >
       <div class="mx-auto w-full max-w-md sm:max-w-lg lg:max-w-xl">
         <div class="flex min-h-[1.375rem] items-center justify-between gap-3">
