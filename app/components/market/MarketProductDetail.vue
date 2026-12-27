@@ -218,8 +218,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             </p>
           </section>
 
-          <MarketPurchaseTerms />
-
           <div class="flex items-baseline justify-between border-t border-neutral-200 pt-5">
             <span class="text-[11px] tracking-[0.22em] text-neutral-500">售價</span>
             <span class="text-[1.375rem] tracking-[0.04em] tabular-nums">NT$ {{ props.product.price.toLocaleString('zh-TW') }}</span>
