@@ -37,6 +37,29 @@ watch(zoomed, value => emit('zoomChange', value))
 // 換商品時一定要歸位，否則下一張會沿用上一張的縮放狀態
 watch(() => props.src, () => reset())
 
+/**
+ * 平常顯示縮過的版本，放大時才換成原圖，細節才不會糊。
+ * 換過就留著（直到換商品），避免縮放時來回閃。
+ */
+const marketImage = useMarketImage()
+const needsOriginal = ref(false)
+const failed = ref(false)
+
+watch(() => props.src, () => {
+  needsOriginal.value = false
+  failed.value = false
+})
+watch(zoomed, (value) => {
+  if (value) {
+    needsOriginal.value = true
+  }
+})
+
+// 圖片最佳化失敗（例如超過額度）時退回原圖，寧可慢也不能沒有照片
+const displaySrc = computed(() => needsOriginal.value || failed.value
+  ? props.src
+  : marketImage(props.src, MARKET_IMAGE_WIDTH.full))
+
 function reset() {
   if (zoom.value.scale === 1 && zoom.value.offsetX === 0 && zoom.value.offsetY === 0) {
     return
@@ -87,12 +110,13 @@ defineExpose({ applyPinch, pan, toggleZoom, reset, zoomed, currentScale })
     class="relative size-full overflow-hidden flex items-center justify-center"
   >
     <img
-      :src="props.src"
+      :src="displaySrc"
       :alt="props.alt"
       :loading="props.priority === 'eager' ? 'eager' : 'lazy'"
       :fetchpriority="props.priority === 'eager' ? 'high' : 'low'"
       decoding="async"
       draggable="false"
+      @error="failed = true"
       class="max-h-full max-w-full object-contain select-none"
       :class="animating ? 'market-animated transition-transform duration-200 ease-out' : ''"
       :style="{ transform: toTransform(zoom) }"

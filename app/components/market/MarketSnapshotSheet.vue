@@ -40,13 +40,13 @@ const followingCount = computed(() => props.followingCount ?? 0)
  * 分類膠囊。
  *
  * 「全部」永遠排第一而且預設選它 —— 客人不該為了開始看東西先做一次選擇。
- * 每顆都帶件數：「杯 12」比「杯」有用太多，客人才知道點進去值不值得。
+ * 件數只標在「全部」和「追蹤中」；分類膠囊只放名稱，畫面比較乾淨。
  */
 const chips = computed(() => {
   const total = categories.value.reduce((sum, category) => sum + category.productCount, 0)
     + uncategorizedCount.value
 
-  const items = [
+  const items: Array<{ key: string, label: string, count?: number, value: string | null }> = [
     { key: 'all', label: '全部', count: total, value: null as string | null }
   ]
 
@@ -64,7 +64,6 @@ const chips = computed(() => {
   items.push(...categories.value.map(category => ({
     key: category.slug,
     label: category.name,
-    count: category.productCount,
     value: category.slug as string | null
   })))
 
@@ -73,13 +72,14 @@ const chips = computed(() => {
     items.push({
       key: OTHER_CATEGORY,
       label: '其他',
-      count: uncategorizedCount.value,
       value: OTHER_CATEGORY as string | null
     })
   }
 
   return items
 })
+
+const marketImage = useMarketImage()
 
 const activeKey = computed(() => props.activeCategory ?? 'all')
 
@@ -237,7 +237,10 @@ function onHandleUp() {
                   class="mr-1 -mt-px inline-block size-3 align-middle"
                 />
                 {{ chip.label }}
-                <span class="ml-1 tabular-nums opacity-70">{{ chip.count }}</span>
+                <span
+                  v-if="chip.count !== undefined"
+                  class="ml-1 tabular-nums opacity-70"
+                >{{ chip.count }}</span>
               </button>
             </div>
 
@@ -272,7 +275,7 @@ function onHandleUp() {
                 >
                   <img
                     v-if="product.images[0]?.src"
-                    :src="product.images[0].src"
+                    :src="marketImage(product.images[0].src, MARKET_IMAGE_WIDTH.thumb)"
                     :alt="product.name"
                     loading="lazy"
                     decoding="async"

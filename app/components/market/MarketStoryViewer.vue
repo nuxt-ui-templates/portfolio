@@ -66,7 +66,64 @@ const preloadSrcs = computed(() =>
     .filter(position => position !== index.value)
     .map(position => props.products[position]?.images[0]?.src)
     .filter((src): src is string => Boolean(src))
+    .map(src => marketImage(src, MARKET_IMAGE_WIDTH.full))
 )
+
+/**
+ * 進場後在背景把清單裡每件作品的縮圖與主圖抓進瀏覽器快取，
+ * 之後切分類、切作品就不用再等。一次一張，不跟眼前這張搶頻寬；
+ * 客人開了省流量模式就不做。
+ */
+const marketImage = useMarketImage()
+const cached = new Set<string>()
+const queue: string[] = []
+let caching = false
+let stopped = false
+
+function cacheNext() {
+  const url = stopped ? undefined : queue.shift()
+  caching = Boolean(url)
+
+  if (!url) {
+    return
+  }
+
+  const image = new Image()
+  image.onload = image.onerror = cacheNext
+  image.src = url
+}
+
+function cacheProductImages() {
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+    return
+  }
+
+  const sources = props.products
+    .map(product => product.images[0]?.src)
+    .filter((src): src is string => Boolean(src))
+
+  // 縮圖小，整批先抓；主圖接著排
+  for (const width of [MARKET_IMAGE_WIDTH.thumb, MARKET_IMAGE_WIDTH.full]) {
+    for (const src of sources) {
+      const url = marketImage(src, width)
+
+      if (!cached.has(url)) {
+        cached.add(url)
+        queue.push(url)
+      }
+    }
+  }
+
+  if (!caching) {
+    cacheNext()
+  }
+}
+
+onMounted(cacheProductImages)
+watch(() => props.products, cacheProductImages)
+onBeforeUnmount(() => {
+  stopped = true
+})
 
 /**
  * 切換分類時 products 會換成另一批，index 必須跟著搬。

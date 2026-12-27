@@ -16,6 +16,8 @@ export default defineNuxtConfig({
   image: {
     // 確保 provider 是預設的 ipx 或 vercel
     provider: process.env.VERCEL ? 'vercel' : 'ipx',
+    // 市集照片在 Cloudinary，要列進來才能縮圖
+    domains: ['res.cloudinary.com'],
     },
    devServer: {
     host: "0.0.0.0",

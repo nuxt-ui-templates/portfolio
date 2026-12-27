@@ -278,26 +278,26 @@ function chipButtons() {
 }
 
 describe('分類膠囊', () => {
-  it('全部排第一，每一顆都帶件數', async () => {
+  it('全部排第一並帶件數，分類膠囊只放名稱', async () => {
     await mountWithChips()
     const labels = chipButtons().map(button => button.textContent?.replace(/\s+/g, ' ').trim())
 
     // 2 + 3 + 未分類 1 = 6
     expect(labels[0]).toBe('全部 6')
-    expect(labels[1]).toBe('森野 2')
-    expect(labels[2]).toBe('林間 3')
+    expect(labels[1]).toBe('森野')
+    expect(labels[2]).toBe('林間')
   })
 
   it('有未分類的作品時多一顆「其他」，不讓它們消失', async () => {
     await mountWithChips()
 
-    expect(chipButtons().map(b => b.textContent?.replace(/\s+/g, ' ').trim())).toContain('其他 1')
+    expect(chipButtons().map(b => b.textContent?.replace(/\s+/g, ' ').trim())).toContain('其他')
   })
 
   it('沒有未分類的作品時不顯示「其他」', async () => {
     await mountWithChips({ uncategorizedCount: 0 })
 
-    expect(chipButtons().map(b => b.textContent?.replace(/\s+/g, ' ').trim())).not.toContain('其他 0')
+    expect(chipButtons().map(b => b.textContent?.replace(/\s+/g, ' ').trim())).not.toContain('其他')
   })
 
   it('點一顆分類會送出它的代稱', async () => {

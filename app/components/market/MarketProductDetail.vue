@@ -8,6 +8,8 @@ import type { MarketProduct } from '~/stores/market'
  * 需求要求關閉後必須回到原本正在瀏覽的商品並保留瀏覽進度，
  * 換頁再回來就得想辦法還原狀態，覆蓋面板則天生不會丟失。
  */
+const marketImage = useMarketImage()
+
 const props = defineProps<{
   open: boolean
   product: MarketProduct | null
@@ -150,7 +152,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
               <img
                 v-for="(image, index) in group.images"
                 :key="image.src + index"
-                :src="image.src"
+                :src="marketImage(image.src, MARKET_IMAGE_WIDTH.full)"
                 :alt="image.alt ?? props.product.name"
                 loading="lazy"
                 decoding="async"
