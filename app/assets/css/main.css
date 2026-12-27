@@ -167,7 +167,7 @@ html.notif-scroll-lock body {
 
 /* 主要：品牌綠 + 深綠褐字（白字在 #a7be8c 上對比只有 2:1，看不清楚） */
 .market-btn--primary {
-  @apply border-brand-500 bg-brand-500 text-brand-950;
+  @apply border-brand-500 bg-brand-500 text-white;
 }
 
 .market-btn--primary:hover:not(:disabled) {

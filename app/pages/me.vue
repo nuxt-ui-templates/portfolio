@@ -244,7 +244,7 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
       </p>
       <a
         :href="loginLink"
-        class="market-btn market-btn--primary mt-6 text-white!"
+        class="market-btn market-btn--primary mt-6"
       >
         <UIcon
           name="i-simple-icons-google"

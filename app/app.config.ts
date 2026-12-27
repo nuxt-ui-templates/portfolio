@@ -29,7 +29,8 @@ export default defineAppConfig({
     purchaseTerms: [
       '作品皆為手工製作保有手感肌理，作品的尺寸存在些微誤差。',
       '作品在燒製過程中會產生小黑點、裂紋開片、氣孔、顆粒皆屬於正常現象不影響使用。',
-      '商品會因觀看螢幕不同與實際作品存在些微的色差。'
+      '商品會因觀看螢幕不同與實際作品存在些微的色差。',
+      '乾燥花不另外附上。'
     ],
     /**
      * 客人想先了解作品細節時的詢問管道（開賣前尤其常用）。
@@ -60,6 +61,12 @@ export default defineAppConfig({
     available: true
   },
   ui: {
+    // 主要按鈕（實心品牌色）一律白字，含「確認送出」
+    button: {
+      compoundVariants: [
+        { color: 'primary', variant: 'solid', class: 'text-white' }
+      ]
+    },
     colors: {
       // brand 的 500 就是品牌色 #a7be8c（定義在 assets/css/main.css 的 @theme）。
       // 先前用 Tailwind 內建的 green 只是近似值，與實際品牌色有明顯色偏。

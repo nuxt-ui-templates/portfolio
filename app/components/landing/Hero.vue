@@ -91,7 +91,7 @@ const heroImages = computed(() => (
           <NuxtImg
             fit="cover"
             sizes="108px"
-            class="mx-auto w-27"
+            class="mx-auto my-[13px] w-27 sm:my-[23px] md:my-7"
             :src="global.picture?.light!"
             :alt="global.picture?.alt!"
             placeholder
