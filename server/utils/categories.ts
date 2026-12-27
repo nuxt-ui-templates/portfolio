@@ -128,6 +128,7 @@ export interface ApiCategory {
   description: string | null
   defaultDescription: string | null
   defaultDimensions: string | null
+  defaultPurchaseNotes: string | null
   sortOrder: number
   /** 這個分類底下有幾件作品。沒有件數的分類膠囊對客人沒有用。 */
   productCount: number
@@ -141,6 +142,7 @@ export function toApiCategory(category: MarketCategory, productCount = 0): ApiCa
     description: category.description,
     defaultDescription: category.defaultDescription,
     defaultDimensions: category.defaultDimensions,
+    defaultPurchaseNotes: category.defaultPurchaseNotes,
     sortOrder: category.sortOrder,
     productCount
   }

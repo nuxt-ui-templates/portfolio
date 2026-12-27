@@ -220,7 +220,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
           <div class="flex items-baseline justify-between border-t border-neutral-200 pt-5">
             <span class="text-[11px] tracking-[0.22em] text-neutral-500">售價</span>
-            <span class="text-[1.375rem] tracking-[0.04em] tabular-nums">NT$ {{ props.product.price.toLocaleString('zh-TW') }}</span>
+            <MarketPrice
+              :price="props.product.price"
+              :original-price="props.product.specifications?.originalPrice"
+              amount-class="text-[1.375rem]"
+            />
           </div>
           <div class="flex items-baseline justify-between -mt-4">
             <span class="text-[11px] tracking-[0.22em] text-neutral-500">應付訂金</span>

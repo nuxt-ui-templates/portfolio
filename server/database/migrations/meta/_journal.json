@@ -50,6 +50,13 @@
       "when": 1798329600000,
       "tag": "0006_category_product_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798416000000,
+      "tag": "0007_category_purchase_notes",
+      "breakpoints": true
     }
   ]
 }

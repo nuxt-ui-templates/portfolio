@@ -1,0 +1,1 @@
+ALTER TABLE "market_categories" ADD COLUMN "default_purchase_notes" text;

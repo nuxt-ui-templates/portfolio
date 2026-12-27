@@ -7,6 +7,7 @@ interface AdminCategory {
   slug: string
   defaultDescription: string | null
   defaultDimensions: string | null
+  defaultPurchaseNotes: string | null
   productCount: number
 }
 
@@ -161,7 +162,7 @@ watch(() => form.categoryId, (categoryId) => {
 })
 
 /**
- * 新增作品時選了分類，帶入該分類的預設作品介紹與尺寸。
+ * 新增作品時選了分類，帶入該分類的預設作品介紹、尺寸與購買須知。
  * 只覆蓋空欄位，或上一個分類帶進來、還沒改過的內容。
  */
 watch(() => form.categoryId, (categoryId, previousId) => {
@@ -174,6 +175,10 @@ watch(() => form.categoryId, (categoryId, previousId) => {
 
   if (!form.description.trim() || form.description === previous?.defaultDescription) {
     form.description = next?.defaultDescription ?? ''
+  }
+
+  if (!form.purchaseNotes.trim() || form.purchaseNotes === previous?.defaultPurchaseNotes) {
+    form.purchaseNotes = next?.defaultPurchaseNotes ?? ''
   }
 
   const dimensions = form.specifications.dimensions ?? ''
@@ -574,7 +579,17 @@ const statusTone: Record<string, string> = {
             />
           </UFormField>
 
-          <div class="grid grid-cols-3 gap-3">
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField
+              label="原價"
+              help="選填。高於售價時，前台會劃掉原價、顯示特價"
+            >
+              <UInput
+                v-model="form.specifications.originalPrice"
+                type="number"
+                min="0"
+              />
+            </UFormField>
             <UFormField
               label="售價"
               required

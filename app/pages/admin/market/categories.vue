@@ -16,6 +16,7 @@ interface AdminCategory {
   description: string | null
   defaultDescription: string | null
   defaultDimensions: string | null
+  defaultPurchaseNotes: string | null
   sortOrder: number
   productCount: number
 }
@@ -38,6 +39,7 @@ const form = reactive({
   description: '',
   defaultDescription: '',
   defaultDimensions: '',
+  defaultPurchaseNotes: '',
   sortOrder: 0
 })
 
@@ -53,6 +55,7 @@ function resetForm() {
   form.description = ''
   form.defaultDescription = ''
   form.defaultDimensions = ''
+  form.defaultPurchaseNotes = ''
   form.sortOrder = categories.value.length * 10
   formError.value = null
 }
@@ -66,6 +69,7 @@ function startEdit(category: AdminCategory) {
   form.description = category.description ?? ''
   form.defaultDescription = category.defaultDescription ?? ''
   form.defaultDimensions = category.defaultDimensions ?? ''
+  form.defaultPurchaseNotes = category.defaultPurchaseNotes ?? ''
   form.sortOrder = category.sortOrder
   formError.value = null
 }
@@ -86,6 +90,7 @@ async function save() {
     description: form.description.trim(),
     defaultDescription: form.defaultDescription.trim(),
     defaultDimensions: form.defaultDimensions.trim(),
+    defaultPurchaseNotes: form.defaultPurchaseNotes.trim(),
     sortOrder: Number(form.sortOrder) || 0
   }
 
@@ -285,6 +290,14 @@ async function remove(category: AdminCategory) {
             <UInput
               v-model="form.defaultDimensions"
               placeholder="選填，例如：高 12 × 寬 8 cm"
+            />
+          </UFormField>
+
+          <UFormField label="購買須知（預設）">
+            <UTextarea
+              v-model="form.defaultPurchaseNotes"
+              :rows="3"
+              placeholder="選填，這個分類的作品特別要注意的事"
             />
           </UFormField>
 

@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
 
   const defaultDescription = String(body?.defaultDescription ?? '').trim() || null
   const defaultDimensions = String(body?.defaultDimensions ?? '').trim() || null
+  const defaultPurchaseNotes = String(body?.defaultPurchaseNotes ?? '').trim() || null
 
   const db = useDb()
 
@@ -29,6 +30,7 @@ export default defineEventHandler(async (event) => {
       description,
       defaultDescription,
       defaultDimensions,
+      defaultPurchaseNotes,
       sortOrder: Number.isFinite(sortOrder) ? sortOrder : existing.length * 10
     })
     .returning()

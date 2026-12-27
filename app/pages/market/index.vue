@@ -84,7 +84,7 @@ function formatRange(startsAt: string, endsAt: string) {
           :to="`/market/${market.id}`"
           class="block"
         >
-          <div class="relative aspect-[4/3] overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+          <div class="relative aspect-[8/9] overflow-hidden bg-neutral-100 dark:bg-neutral-800">
             <img
               v-if="market.coverImage"
               :src="market.coverImage"

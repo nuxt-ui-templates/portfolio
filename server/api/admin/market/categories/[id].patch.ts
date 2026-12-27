@@ -47,6 +47,10 @@ export default defineEventHandler(async (event) => {
     ? existing.defaultDimensions
     : (String(body.defaultDimensions ?? '').trim() || null)
 
+  const defaultPurchaseNotes = body?.defaultPurchaseNotes === undefined
+    ? existing.defaultPurchaseNotes
+    : (String(body.defaultPurchaseNotes ?? '').trim() || null)
+
   const sortOrder = Number(body?.sortOrder)
 
   const [updated] = await db
@@ -57,6 +61,7 @@ export default defineEventHandler(async (event) => {
       description,
       defaultDescription,
       defaultDimensions,
+      defaultPurchaseNotes,
       sortOrder: Number.isFinite(sortOrder) ? sortOrder : existing.sortOrder,
       updatedAt: new Date()
     })

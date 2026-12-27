@@ -385,6 +385,10 @@ describe('後台輸入正規化', () => {
     })).toEqual({ dimensions: '直徑 12cm' })
   })
 
+  it('原價跟著規格一起保存，前台才畫得出特價', () => {
+    expect(normalizeSpecifications({ originalPrice: 1200 })).toEqual({ originalPrice: '1200' })
+  })
+
   it('非物件輸入回空物件', () => {
     expect(normalizeSpecifications(null)).toEqual({})
   })

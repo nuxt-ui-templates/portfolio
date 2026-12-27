@@ -701,10 +701,11 @@ function onPrimaryAction() {
           {{ current.name }}
         </h1>
 
-        <p class="mt-3 flex items-baseline gap-3.5">
-          <span class="text-neutral-800">
-            <span class="mr-1 text-[11px] tracking-[0.14em] text-neutral-500">NT$</span><span class="text-[1.1875rem] tracking-[0.04em] tabular-nums">{{ current.price.toLocaleString('zh-TW') }}</span>
-          </span>
+        <p class="mt-3 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+          <MarketPrice
+            :price="current.price"
+            :original-price="current.specifications?.originalPrice"
+          />
           <span class="text-[11px] tracking-[0.08em] text-neutral-500">訂金 NT$ {{ current.deposit.toLocaleString('zh-TW') }}</span>
         </p>
 

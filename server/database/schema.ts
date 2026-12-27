@@ -115,6 +115,8 @@ export interface ProductSpecifications {
   firingTemperature?: string
   glaze?: string
   variation?: string
+  /** 特價前的原價（元）。放在這個 jsonb 裡就不必為它改資料表 */
+  originalPrice?: string
 }
 
 export const markets = pgTable('markets', {
@@ -157,6 +159,7 @@ export const marketCategories = pgTable('market_categories', {
   /** 新增作品時帶入的預設「作品介紹」與「尺寸」，只是起始值，作品上可以再改 */
   defaultDescription: text('default_description'),
   defaultDimensions: text('default_dimensions'),
+  defaultPurchaseNotes: text('default_purchase_notes'),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()

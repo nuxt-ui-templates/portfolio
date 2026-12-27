@@ -40,7 +40,7 @@ export function requireUuid(value: unknown, label: string): string {
 }
 
 const IMAGE_KINDS = ['front', 'side', 'back', 'bottom', 'detail', 'process'] as const
-const SPEC_KEYS = ['dimensions', 'weight', 'material', 'technique', 'firingTemperature', 'glaze', 'variation'] as const
+const SPEC_KEYS = ['dimensions', 'weight', 'material', 'technique', 'firingTemperature', 'glaze', 'variation', 'originalPrice'] as const
 
 /** 後台送上來的圖片陣列只保留認得的欄位，避免任意 JSON 直接落進 jsonb。 */
 export function normalizeProductImages(input: unknown): ProductImage[] {

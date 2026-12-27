@@ -303,7 +303,12 @@ function onHandleUp() {
                   {{ product.name }}
                 </p>
                 <p class="text-xs text-neutral-500">
-                  NT$ {{ product.price.toLocaleString('zh-TW') }}
+                  <MarketPrice
+                    :price="product.price"
+                    :original-price="product.specifications?.originalPrice"
+                    amount-class="text-[13px]"
+                    class="!justify-start"
+                  />
                 </p>
               </button>
             </div>

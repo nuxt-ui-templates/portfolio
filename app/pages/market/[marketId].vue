@@ -317,7 +317,13 @@ function goBack() {
               <dt class="text-neutral-500">
                 作品金額
               </dt>
-              <dd>NT$ {{ confirmProduct.price.toLocaleString('zh-TW') }}</dd>
+              <dd>
+                <MarketPrice
+                  :price="confirmProduct.price"
+                  :original-price="confirmProduct.specifications?.originalPrice"
+                  amount-class="text-sm"
+                />
+              </dd>
             </div>
             <div class="flex justify-between">
               <dt class="text-neutral-500">

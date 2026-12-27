@@ -102,11 +102,12 @@ describe('後台作品分類', () => {
     await wrapper.find('input[placeholder="森野"]').setValue('苔色')
     await wrapper.find('textarea').setValue('手捏的苔色小器')
     await wrapper.find('input[placeholder*="高 12"]').setValue('高 8 cm')
+    await wrapper.find('textarea[placeholder*="特別要注意"]').setValue('易碎')
     await wrapper.find('form').trigger('submit')
 
     await vi.waitFor(() => expect(posted).not.toBeNull())
 
-    expect(posted).toMatchObject({ defaultDescription: '手捏的苔色小器', defaultDimensions: '高 8 cm' })
+    expect(posted).toMatchObject({ defaultDescription: '手捏的苔色小器', defaultDimensions: '高 8 cm', defaultPurchaseNotes: '易碎' })
   })
 
   it('名稱空白時擋在前端，不白跑一趟', async () => {
