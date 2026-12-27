@@ -10,7 +10,7 @@ const loginLink = useLoginLink()
  * 那顆按鈕按了不會有任何反應。
  */
 const navItems = [
-  { label: 'Home', to: '/' },
+  { label: '首頁', to: '/' },
   { label: '市集', to: '/market' }
 ]
 
@@ -80,7 +80,7 @@ const isAdmin = computed(() => user.value?.role === 'admin')
           size="xs"
           class="ml-2"
         >
-          Login
+          登入
         </UButton>
       </div>
     </nav>

@@ -6,6 +6,8 @@
  * 品牌色只用在細線、標籤與按鈕上，主視覺交給作品照片本身。
  */
 const props = defineProps<{
+  /** 指定入口照片；有給就蓋過場次封面 */
+  image?: string
   /** 沒有進行中的市集時，用首頁既有的作品照片當入口視覺 */
   fallbackImage?: string
 }>()
@@ -37,7 +39,7 @@ const featured = computed(() => {
 })
 
 const target = computed(() => featured.value ? `/market/${featured.value.id}` : '/market')
-const image = computed(() => featured.value?.coverImage || props.fallbackImage || '/hero/random-3.avif')
+const imageSrc = computed(() => props.image || featured.value?.coverImage || props.fallbackImage || '/hero/random-3.avif')
 </script>
 
 <template>
@@ -52,13 +54,13 @@ const image = computed(() => featured.value?.coverImage || props.fallbackImage |
     >
       <div class="grid items-stretch sm:grid-cols-5">
         <!-- 手機版圖片在上方，確保入口一眼就看得到 -->
-        <div class="relative aspect-[16/10] overflow-hidden sm:col-span-2 sm:aspect-auto">
+        <div class="relative aspect-[4/3] overflow-hidden sm:col-span-2 sm:aspect-auto">
           <img
-            :src="image"
+            :src="imageSrc"
             alt="Tranquil Island 線上市集作品"
             loading="lazy"
             decoding="async"
-            class="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+            class="size-full object-cover object-[center_60%] transition-transform duration-700 group-hover:scale-[1.04]"
           >
           <span
             v-if="featured?.status === 'live'"

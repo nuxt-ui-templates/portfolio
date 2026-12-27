@@ -55,7 +55,7 @@ useHead({
     <LandingHero :page>
       <!-- 市集入口放在 logo 正下方：進站第一眼就是市集，品牌標題與照片牆往下移 -->
       <template #afterLogo>
-        <MarketEntry :fallback-image="page.hero?.images?.[2]?.src" />
+        <MarketEntry image="/market-entry.jpg" />
       </template>
     </LandingHero>
 
