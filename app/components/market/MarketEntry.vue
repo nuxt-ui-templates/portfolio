@@ -54,7 +54,7 @@ const imageSrc = computed(() => props.image || featured.value?.coverImage || pro
     >
       <div class="grid items-stretch sm:grid-cols-5">
         <!-- 手機版圖片在上方，確保入口一眼就看得到 -->
-        <div class="relative aspect-[4/3] overflow-hidden sm:col-span-2 sm:aspect-auto">
+        <div class="relative aspect-[8/9] overflow-hidden sm:col-span-2">
           <img
             :src="imageSrc"
             alt="Tranquil Island 線上市集作品"
