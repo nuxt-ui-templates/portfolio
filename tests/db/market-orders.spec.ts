@@ -170,6 +170,37 @@ describe.skipIf(!CONNECTION)('市集訂單的資料庫保證', () => {
     expect(results.filter(result => result.ok)).toHaveLength(1)
   })
 
+  it('數量 3、五人同時下單，只有三筆成立', async () => {
+    await db.update(marketProducts).set({ quantity: 3 }).where(eq(marketProducts.id, ids.product))
+
+    const market = await loadMarket()
+    const product = await loadProduct()
+
+    const results = await Promise.all(
+      ids.buyers.map(userId =>
+        reserveProductAndCreateOrder(db, { userId, market, product })
+      )
+    )
+
+    expect(results.filter(result => result.ok)).toHaveLength(3)
+    expect((await loadProduct()).status).toBe('reserved')
+  })
+
+  it('數量多於一個時，同一人還是只能下一個', async () => {
+    await db.update(marketProducts).set({ quantity: 3 }).where(eq(marketProducts.id, ids.product))
+
+    const market = await loadMarket()
+    const product = await loadProduct()
+    const userId = ids.buyers[0]!
+
+    const first = await reserveProductAndCreateOrder(db, { userId, market, product })
+    const second = await reserveProductAndCreateOrder(db, { userId, market, product })
+
+    expect(first.ok).toBe(true)
+    expect(second).toEqual({ ok: false, reason: 'duplicate' })
+    expect((await loadProduct()).status).toBe('available')
+  })
+
   it('partial unique index 擋得住繞過保留流程的直接 insert', async () => {
     const market = await loadMarket()
     const product = await loadProduct()
@@ -182,7 +213,7 @@ describe.skipIf(!CONNECTION)('市集訂單的資料庫保證', () => {
 
     expect(first.ok).toBe(true)
 
-    // 模擬有人把商品狀態改回開放（繞過正常流程），訂單唯一索引仍必須擋下第二筆
+    // 模擬有人把商品狀態改回開放（繞過正常流程），同一人的第二筆仍必須被唯一索引擋下
     await db
       .update(marketProducts)
       .set({ status: 'available' })
@@ -192,7 +223,7 @@ describe.skipIf(!CONNECTION)('市集訂單的資料庫保證', () => {
 
     try {
       await db.insert(marketOrders).values({
-        userId: ids.buyers[1]!,
+        userId: ids.buyers[0]!,
         marketId: ids.market,
         productId: ids.product,
         amountCents: product.priceCents,

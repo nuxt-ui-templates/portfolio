@@ -37,6 +37,10 @@ export interface MarketProduct {
   name: string
   description: string | null
   price: number
+  /** 這款可以賣幾個；大於 1 時每位客人限一個 */
+  quantity?: number
+  /** 還剩幾個可下單 */
+  remaining?: number
   deposit: number
   images: MarketProductImage[]
   specifications: Record<string, string | undefined>
@@ -252,7 +256,7 @@ export const useMarketStore = defineStore('market', () => {
       const data = await $fetch<{
         marketStatus: MarketSummary['status']
         products: Array<Pick<MarketProduct,
-        'id' | 'status' | 'statusLabel' | 'isFollowing' | 'remindBeforeOpen' | 'myOrderId' | 'myWaitlistId'
+        'id' | 'status' | 'statusLabel' | 'remaining' | 'isFollowing' | 'remindBeforeOpen' | 'myOrderId' | 'myWaitlistId'
         | 'waitlistPosition' | 'canPurchase' | 'canWaitlist' | 'priorityWindowActive'>>
       }>(`/api/market/markets/${marketId}/statuses`)
 
@@ -369,9 +373,12 @@ export const useMarketStore = defineStore('market', () => {
         body: { productId }
       })
 
+      const left = Math.max(0, (products.value.find(item => item.id === productId)?.remaining ?? 1) - 1)
+
       patchProduct(productId, {
-        status: 'reserved',
-        statusLabel: '保留中',
+        // 多個數量的作品還有剩時，整款仍是開放選購
+        ...(left > 0 ? {} : { status: 'reserved' as const, statusLabel: '保留中' }),
+        remaining: left,
         myOrderId: result.order.id,
         canPurchase: false,
         canWaitlist: false
@@ -382,7 +389,14 @@ export const useMarketStore = defineStore('market', () => {
       return result.order
     } catch (err) {
       // 搶輸了：把這件商品的狀態同步成最新，讓畫面立刻顯示「保留中」
-      if (statusOf(err) === 409) {
+      const product = products.value.find(item => item.id === productId)
+
+      if (statusOf(err) === 409 && (product?.quantity ?? 1) > 1) {
+        // 可能是賣完，也可能是限購，直接向伺服器問最新狀態
+        if (currentMarket.value) {
+          await refreshStatuses(currentMarket.value.id)
+        }
+      } else if (statusOf(err) === 409) {
         patchProduct(productId, {
           status: 'reserved',
           statusLabel: '保留中',

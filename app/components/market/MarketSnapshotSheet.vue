@@ -287,7 +287,7 @@ function onHandleUp() {
                     class="absolute left-1 top-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none"
                     :class="statusTone[product.status]"
                   >
-                    {{ product.statusLabel }}
+                    {{ (product.quantity ?? 1) > 1 && product.status === 'available' ? `剩 ${product.remaining}` : product.statusLabel }}
                   </span>
                   <!-- 追蹤標記。放右下角，不跟左上的狀態打架 -->
                   <span

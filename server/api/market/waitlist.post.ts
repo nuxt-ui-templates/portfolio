@@ -1,5 +1,5 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
-import { marketProducts, markets, waitlistEntries } from '../../database/schema'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
+import { marketOrders, marketProducts, markets, waitlistEntries } from '../../database/schema'
 
 interface WaitlistBody {
   productId?: string
@@ -34,6 +34,21 @@ export default defineEventHandler(async (event) => {
 
   if (!canJoinWaitlist(row.market, row.product, now)) {
     throw createError({ statusCode: 409, statusMessage: '這件作品目前不開放候補' })
+  }
+
+  // 每人限一個：已經下單的人不能再排候補
+  const [myOrder] = await db
+    .select({ id: marketOrders.id })
+    .from(marketOrders)
+    .where(and(
+      eq(marketOrders.productId, productId),
+      eq(marketOrders.userId, user.id),
+      ne(marketOrders.status, 'cancelled')
+    ))
+    .limit(1)
+
+  if (myOrder) {
+    throw createError({ statusCode: 409, statusMessage: '每人限購一個，你已經下過這件作品了' })
   }
 
   try {

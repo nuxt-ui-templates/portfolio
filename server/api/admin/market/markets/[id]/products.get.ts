@@ -121,6 +121,8 @@ export default defineEventHandler(async (event) => {
         name: product.name,
         description: product.description,
         price: product.priceCents / 100,
+        quantity: product.quantity,
+        orderedCount: activeOrders.filter(row => row.productId === product.id).length,
         deposit: product.depositCents / 100,
         images: product.images ?? [],
         specifications: product.specifications ?? {},

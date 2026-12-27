@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '../database/schema'
 import { marketOrders, marketProducts, users, waitlistEntries } from '../database/schema'
-import type { Market, MarketOrder, MarketProduct } from '../database/schema'
+import type { Market, MarketOrder, MarketProduct, MarketProductStatus } from '../database/schema'
 
 export type MarketDb = PostgresJsDatabase<typeof schema>
 
@@ -40,20 +40,76 @@ export function isUniqueViolation(error: unknown): boolean {
 
 export type ReserveResult
   = | { ok: true, order: MarketOrder }
-    | { ok: false, reason: 'taken' }
+    | { ok: false, reason: 'taken' | 'duplicate' }
+
+/** 佔用名額的訂單：只有取消的不算（逾期只是標記，名額仍保留） */
+async function lockProductAndOrders(tx: MarketTx, productId: string) {
+  // FOR UPDATE：同一件作品的下單與狀態變更在這裡排隊，數量才不會超賣
+  const [product] = await tx
+    .select()
+    .from(marketProducts)
+    .where(eq(marketProducts.id, productId))
+    .for('update')
+
+  if (!product) {
+    return null
+  }
+
+  const orders = await tx
+    .select({ userId: marketOrders.userId, status: marketOrders.status })
+    .from(marketOrders)
+    .where(and(eq(marketOrders.productId, productId), ne(marketOrders.status, 'cancelled')))
+
+  return { product, orders }
+}
 
 /**
- * 取得商品保留權並建立訂單 —— 市集唯一會發生競爭的動作。
+ * 依訂單重新算作品狀態：還有名額就開放；名額滿了且全部成交才算售完，否則保留中。
+ * 訂單取消或確認售出後呼叫，要和訂單的寫入放在同一個 transaction。
+ */
+export async function syncProductStatus(
+  tx: MarketTx,
+  productId: string,
+  now: Date = new Date()
+): Promise<MarketProductStatus | null> {
+  const locked = await lockProductAndOrders(tx, productId)
+
+  if (!locked) {
+    return null
+  }
+
+  const status = resolveProductStatus(locked.product.quantity, locked.orders.map(order => order.status))
+
+  await tx
+    .update(marketProducts)
+    .set({ status, updatedAt: now })
+    .where(eq(marketProducts.id, productId))
+
+  return status
+}
+
+export function resolveProductStatus(
+  quantity: number,
+  activeOrderStatuses: MarketOrder['status'][]
+): MarketProductStatus {
+  if (activeOrderStatuses.length < quantity) {
+    return 'available'
+  }
+
+  return activeOrderStatuses.every(status => status === 'completed') ? 'sold' : 'reserved'
+}
+
+/**
+ * 取得一個名額並建立訂單 —— 市集唯一會發生競爭的動作。
  *
  * 抽出成獨立函式（而不是留在 event handler 裡）有個實際理由：
- * 「同一件商品只能有一筆有效訂單」這條規則必須用真正的併發去驗證，
+ * 「不能超賣、同一人限一個」必須用真正的併發去驗證，
  * 而 h3 handler 需要完整的 event 才能呼叫，在整合測試裡很難直接打。
  *
- * 保護分兩層，都由資料庫負責：
- *   1. 條件式 UPDATE（WHERE status = 'available'）—— 搶輸的人拿到 0 rows，
- *      而且這個 UPDATE 會在 transaction 結束前鎖住該列，併發請求自然排隊。
- *   2. market_orders 上的 partial unique index —— 就算有人繞過這個函式
- *      直接 insert，第二筆仍然進不來。
+ * 保護由資料庫負責：
+ *   1. 先鎖住作品列（FOR UPDATE）再數有效訂單，併發請求自然排隊。
+ *   2. market_orders 上 (user_id, product_id) 的 partial unique index
+ *      擋住同一個人拿到第二個。
  */
 export async function reserveProductAndCreateOrder(
   db: MarketDb | MarketTx,
@@ -66,20 +122,29 @@ export async function reserveProductAndCreateOrder(
 ): Promise<ReserveResult> {
   const now = params.now ?? new Date()
 
+  let reason: 'taken' | 'duplicate' = 'taken'
+
   try {
     const order = await db.transaction(async (tx) => {
-      const reserved = await tx
-        .update(marketProducts)
-        .set({ status: 'reserved', updatedAt: now })
-        .where(and(
-          eq(marketProducts.id, params.product.id),
-          eq(marketProducts.status, 'available')
-        ))
-        .returning()
+      const locked = await lockProductAndOrders(tx, params.product.id)
 
-      if (reserved.length === 0) {
+      if (locked?.orders.some(order => order.userId === params.userId)) {
+        reason = 'duplicate'
+
         return null
       }
+
+      // status 也要看：後台可以手動把沒有訂單的作品標成售完
+      if (!locked || locked.product.status !== 'available' || locked.orders.length >= locked.product.quantity) {
+        return null
+      }
+
+      const full = locked.orders.length + 1 >= locked.product.quantity
+
+      await tx
+        .update(marketProducts)
+        .set({ status: full ? 'reserved' : 'available', updatedAt: now })
+        .where(eq(marketProducts.id, params.product.id))
 
       const [created] = await tx
         .insert(marketOrders)
@@ -114,14 +179,14 @@ export async function reserveProductAndCreateOrder(
     })
 
     if (!order) {
-      return { ok: false, reason: 'taken' }
+      return { ok: false, reason }
     }
 
     return { ok: true, order }
   } catch (error) {
-    // 唯一索引擋下來的情況，對呼叫端而言與搶輸相同
+    // 走到唯一索引代表同一個人已經有一筆了
     if (isUniqueViolation(error)) {
-      return { ok: false, reason: 'taken' }
+      return { ok: false, reason: 'duplicate' }
     }
 
     throw error

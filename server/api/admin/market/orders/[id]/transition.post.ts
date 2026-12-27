@@ -3,6 +3,7 @@ import { marketOrders, marketProducts, markets, waitlistEntries } from '../../..
 import type { AuditAction } from '../../../../../utils/audit'
 import type { MarketOrderStatus } from '../../../../../database/schema'
 // 同 shipping：明確匯入，不依賴 Nitro 自動匯入
+import { promoteFirstWaitlistEntry, syncProductStatus } from '../../../../../utils/marketOrders'
 import { depositConfirmedNotice, notifySafely, createNotifications, waitlistReservedNotice } from '../../../../../utils/notifications'
 
 type TransitionAction = 'confirm_deposit' | 'confirm_sold' | 'cancel' | 'mark_expired' | 'revert_payment'
@@ -97,15 +98,13 @@ export default defineEventHandler(async (event) => {
       return null
     }
 
-    if (config.product) {
-      await tx
-        .update(marketProducts)
-        .set({ status: config.product, updatedAt: now })
-        .where(eq(marketProducts.id, existing.productId))
-    }
+    // 作品狀態依剩下的名額重新計算：多個數量時，取消或售出一筆不代表整款的狀態
+    const productStatus = config.product
+      ? await syncProductStatus(tx, existing.productId, now)
+      : null
 
     // 需求 10.2：商品轉為已售完後，既有候補名單結束
-    if (config.product === 'sold') {
+    if (productStatus === 'sold') {
       await tx
         .update(waitlistEntries)
         .set({ status: 'expired', updatedAt: now })
@@ -126,11 +125,12 @@ export default defineEventHandler(async (event) => {
      * 「開放選購」瞬間，也就沒有別人搶先下單的空檔。
      */
     if (config.product !== 'available' || !context || !isMarketPurchasable(context.market, now)) {
-      return { order, promoted: null }
+      return { order, productStatus, promoted: null }
     }
 
     return {
       order,
+      productStatus,
       promoted: await promoteFirstWaitlistEntry(tx, {
         market: context.market,
         product: context.product,
@@ -145,6 +145,19 @@ export default defineEventHandler(async (event) => {
 
   const updated = outcome.order
 
+  // 遞補成功會再佔掉一個名額，要重讀才是最後的狀態
+  let productStatus = outcome.productStatus
+
+  if (outcome.promoted) {
+    const [row] = await db
+      .select({ status: marketProducts.status })
+      .from(marketProducts)
+      .where(eq(marketProducts.id, existing.productId))
+      .limit(1)
+
+    productStatus = row?.status ?? productStatus
+  }
+
   await writeAuditLog({
     actorId: admin.id,
     action: config.audit,
@@ -153,7 +166,7 @@ export default defineEventHandler(async (event) => {
     previousValue: { status: existing.status },
     newValue: {
       status: updated.status,
-      productStatus: outcome.promoted ? 'reserved' : config.product
+      productStatus
     }
   })
 
@@ -221,7 +234,7 @@ export default defineEventHandler(async (event) => {
     statusLabel: ORDER_STATUS_LABELS[updated.status],
     productId: existing.productId,
     // 回傳商品的新狀態，後台就能只更新這一列，不必整頁重抓
-    productStatus: outcome.promoted ? 'reserved' : config.product,
+    productStatus,
     waitingCount,
     promoted: outcome.promoted
       ? { orderId: outcome.promoted.order.id, userEmail: outcome.promoted.email }

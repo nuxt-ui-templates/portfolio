@@ -83,6 +83,17 @@ export function normalizeSpecifications(input: unknown): ProductSpecifications {
   return result
 }
 
+/** 作品數量：1–999 的整數 */
+export function parseQuantity(input: unknown): number {
+  const quantity = Number(input)
+
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+    throw createError({ statusCode: 400, statusMessage: '數量必須是 1 到 999 的整數' })
+  }
+
+  return quantity
+}
+
 export function parseMarketDates(startsAt: unknown, endsAt: unknown) {
   const start = new Date(String(startsAt ?? ''))
   const end = new Date(String(endsAt ?? ''))
@@ -360,6 +371,9 @@ export interface ApiMarketProduct {
   name: string
   description: string | null
   price: number
+  quantity: number
+  /** 還剩幾個可下單；不是開放選購時為 0 */
+  remaining: number
   deposit: number
   images: ProductImage[]
   specifications: Record<string, string | undefined>
@@ -388,6 +402,8 @@ export interface ViewerContext {
   waitlistByProductId: Map<string, WaitlistEntry>
   waitlistPositions: Map<string, number>
   priorityWindows: Map<string, PriorityWindow>
+  /** 每件作品已被佔掉的名額（所有客人的有效訂單數） */
+  orderedCounts: Map<string, number>
 }
 
 export function emptyViewerContext(userId: string | null = null): ViewerContext {
@@ -398,7 +414,8 @@ export function emptyViewerContext(userId: string | null = null): ViewerContext 
     ordersByProductId: new Map(),
     waitlistByProductId: new Map(),
     waitlistPositions: new Map(),
-    priorityWindows: new Map()
+    priorityWindows: new Map(),
+    orderedCounts: new Map()
   }
 }
 
@@ -432,6 +449,10 @@ export function toApiMarketProduct(
     specifications: (product.specifications ?? {}) as Record<string, string | undefined>,
     story: product.story,
     purchaseNotes: product.purchaseNotes,
+    quantity: product.quantity ?? 1,
+    remaining: product.status === 'available'
+      ? Math.max(0, (product.quantity ?? 1) - (viewer.orderedCounts.get(product.id) ?? 0))
+      : 0,
     status: product.status,
     statusLabel: PRODUCT_STATUS_LABELS[product.status],
     sortOrder: product.sortOrder,
@@ -440,8 +461,8 @@ export function toApiMarketProduct(
     myOrderId: myOrder?.id ?? null,
     myWaitlistId: myWaitlist?.id ?? null,
     waitlistPosition: viewer.waitlistPositions.get(product.id) ?? null,
-    canPurchase: marketLive && product.status === 'available' && !blockedByWindow,
-    canWaitlist: canJoinWaitlist(market, product, now) && !myWaitlist,
+    canPurchase: marketLive && product.status === 'available' && !blockedByWindow && !myOrder,
+    canWaitlist: canJoinWaitlist(market, product, now) && !myWaitlist && !myOrder,
     priorityWindowActive: window.active
   }
 }

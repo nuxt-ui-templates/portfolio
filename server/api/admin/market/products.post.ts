@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: '訂金必須介於 0 與商品價格之間' })
   }
 
+  const quantity = parseQuantity(body?.quantity ?? 1)
   const db = useDb()
 
   const [market] = await db
@@ -63,6 +64,7 @@ export default defineEventHandler(async (event) => {
       description: String(body?.description ?? '').trim() || null,
       priceCents: Math.round(price * 100),
       depositCents: Math.round(deposit * 100),
+      quantity,
       images: normalizeProductImages(body?.images),
       specifications: normalizeSpecifications(body?.specifications),
       story: String(body?.story ?? '').trim() || null,

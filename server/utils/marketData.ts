@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, ne } from 'drizzle-orm'
 import { marketOrders, productFollows, waitlistEntries } from '../database/schema'
 import type { MarketOrder, WaitlistEntry } from '../database/schema'
 
@@ -29,7 +29,7 @@ export async function buildViewerContext(
    * 候補名單要撈「所有人的」，因為順位與優先購買窗口都得看整個佇列；
    * 追蹤與訂單則只在有登入時才需要。
    */
-  const [allWaitlist, follows, orders] = await Promise.all([
+  const [allWaitlist, follows, orders, ordered] = await Promise.all([
     db
       .select()
       .from(waitlistEntries)
@@ -56,8 +56,20 @@ export async function buildViewerContext(
             inArray(marketOrders.productId, productIds),
             ne(marketOrders.status, 'cancelled')
           ))
-      : Promise.resolve([])
+      : Promise.resolve([]),
+    db
+      .select({ productId: marketOrders.productId, total: count() })
+      .from(marketOrders)
+      .where(and(
+        inArray(marketOrders.productId, productIds),
+        ne(marketOrders.status, 'cancelled')
+      ))
+      .groupBy(marketOrders.productId)
   ])
+
+  for (const row of ordered) {
+    context.orderedCounts.set(row.productId, Number(row.total))
+  }
 
   const waitlistByProduct = new Map<string, WaitlistEntry[]>()
   for (const entry of allWaitlist) {

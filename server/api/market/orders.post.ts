@@ -64,7 +64,12 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!result.ok) {
-    throw createError({ statusCode: 409, statusMessage: '這件作品剛剛已被其他人保留' })
+    throw createError({
+      statusCode: 409,
+      statusMessage: result.reason === 'duplicate'
+        ? '每人限購一個，你已經下過這件作品了'
+        : '這件作品剛剛已被其他人保留'
+    })
   }
 
   return {

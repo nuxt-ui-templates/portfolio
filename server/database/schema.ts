@@ -195,6 +195,8 @@ export const marketProducts = pgTable('market_products', {
   specifications: jsonb('specifications').$type<ProductSpecifications>().notNull().default(sql`'{}'::jsonb`),
   story: text('story'),
   purchaseNotes: text('purchase_notes'),
+  /** 這款作品可以賣幾個。多於 1 時前台仍是一張卡片，每位客人限一個 */
+  quantity: integer('quantity').notNull().default(1),
   status: marketProductStatus('status').notNull().default('available'),
   /** 覆寫活動層級的 allowWaitlistWhenSold：null 表示跟隨活動設定 */
   allowWaitlistWhenSold: integer('allow_waitlist_when_sold'),
@@ -231,13 +233,13 @@ export const marketOrders = pgTable('market_orders', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, table => [
   /**
-   * 訂單公平性的根基：一件商品最多只能有一筆「未取消」的訂單。
-   * 下單時的條件式 UPDATE 已經會擋掉絕大多數競態，這個索引是最後一道防線，
-   * 就算未來有人繞過 service 層直接 insert 也進不來。
+   * 每位客人對同一件作品最多只能有一筆「未取消」的訂單。
+   * 「總共不能超過數量」沒辦法用索引表達，由 reserveProductAndCreateOrder 鎖住作品列來保證。
    */
-  uniqueIndex('market_orders_one_active_per_product_idx')
-    .on(table.productId)
+  uniqueIndex('market_orders_one_active_per_user_product_idx')
+    .on(table.userId, table.productId)
     .where(sql`status <> 'cancelled'`),
+  index('market_orders_product_id_idx').on(table.productId),
   index('market_orders_user_created_idx').on(table.userId, table.createdAt),
   index('market_orders_status_idx').on(table.status)
 ])

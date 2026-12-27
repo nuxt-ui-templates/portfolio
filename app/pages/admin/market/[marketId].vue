@@ -18,6 +18,8 @@ interface AdminProduct {
   category: { id: string, name: string, slug: string } | null
   name: string
   description: string | null
+  quantity?: number
+  orderedCount?: number
   price: number
   deposit: number
   images: Array<{ src: string, alt?: string, kind?: string }>
@@ -101,6 +103,7 @@ function emptyProductForm() {
     name: '',
     description: '',
     price: 0,
+    quantity: 1,
     deposit: 0,
     images: [] as Array<{ src: string, alt: string, kind: string }>,
     specifications: {} as Record<string, string>,
@@ -129,6 +132,7 @@ function openEdit(product: AdminProduct) {
     name: product.name,
     description: product.description ?? '',
     price: product.price,
+    quantity: product.quantity ?? 1,
     deposit: product.deposit,
     images: product.images.map(image => ({ src: image.src, alt: image.alt ?? '', kind: image.kind ?? '' })),
     specifications: { ...product.specifications } as Record<string, string>,
@@ -252,6 +256,7 @@ async function save() {
     name: form.name,
     description: form.description,
     price: Number(form.price),
+    quantity: Number(form.quantity),
     deposit: Number(form.deposit),
     images: form.images.filter(image => image.src.trim()),
     specifications: form.specifications,
@@ -504,6 +509,7 @@ const statusTone: Record<string, string> = {
             <span v-if="product.code">{{ product.code }}．</span>
             NT$ {{ product.price.toLocaleString('zh-TW') }}．訂金 NT$ {{ product.deposit.toLocaleString('zh-TW') }}．
             排序 {{ product.sortOrder }}
+            <span v-if="(product.quantity ?? 1) > 1">．數量 {{ product.quantity }}（已訂 {{ product.orderedCount }}）</span>
           </p>
           <p
             v-if="product.waitingCount > 0"
@@ -609,6 +615,17 @@ const statusTone: Record<string, string> = {
                 v-model.number="form.deposit"
                 type="number"
                 min="0"
+              />
+            </UFormField>
+            <UFormField
+              label="數量"
+              required
+              help="大於 1 時前台顯示剩餘數量，每位客人限購 1 個"
+            >
+              <UInput
+                v-model.number="form.quantity"
+                type="number"
+                min="1"
               />
             </UFormField>
             <UFormField label="排序">

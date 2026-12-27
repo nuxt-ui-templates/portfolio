@@ -1,6 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm'
 import { marketCategories, marketOrders, marketProducts } from '../../../../database/schema'
 import type { MarketProductStatus } from '../../../../database/schema'
+import { resolveProductStatus } from '../../../../utils/marketOrders'
 
 const PRODUCT_STATUSES: MarketProductStatus[] = ['available', 'reserved', 'sold']
 
@@ -90,6 +91,24 @@ export default defineEventHandler(async (event) => {
 
   if (Number.isFinite(Number(body?.sortOrder))) {
     patch.sortOrder = Number(body?.sortOrder)
+  }
+
+  if ('quantity' in (body ?? {})) {
+    patch.quantity = parseQuantity(body?.quantity)
+
+    const active = await db
+      .select({ status: marketOrders.status })
+      .from(marketOrders)
+      .where(and(eq(marketOrders.productId, productId), ne(marketOrders.status, 'cancelled')))
+
+    if (patch.quantity < active.length) {
+      throw createError({ statusCode: 409, statusMessage: `已經有 ${active.length} 筆訂單，數量不能少於這個數字` })
+    }
+
+    // 沒有訂單時維持原狀（可能是手動標的售完）
+    if (active.length > 0) {
+      patch.status = resolveProductStatus(patch.quantity, active.map(order => order.status))
+    }
   }
 
   if ('allowWaitlistWhenSold' in (body ?? {})) {

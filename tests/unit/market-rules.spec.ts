@@ -56,6 +56,7 @@ function makeProduct(overrides: Partial<MarketProduct> = {}): MarketProduct {
     depositCents: 50000,
     images: [{ src: 'https://example.com/a.jpg' }],
     specifications: {},
+    quantity: 1,
     story: null,
     purchaseNotes: null,
     status: 'available',

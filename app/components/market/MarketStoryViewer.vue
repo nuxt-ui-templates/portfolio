@@ -519,6 +519,10 @@ const statusBadge = computed(() => {
     return '即將開放'
   }
 
+  if (product && (product.quantity ?? 1) > 1 && product.status === 'available') {
+    return `${product.statusLabel}．剩 ${product.remaining} 個`
+  }
+
   return product?.statusLabel ?? ''
 })
 
@@ -811,6 +815,10 @@ function onPrimaryAction() {
             :original-price="current.specifications?.originalPrice"
           />
           <span class="text-[11px] tracking-[0.08em] text-neutral-500">訂金 NT$ {{ current.deposit.toLocaleString('zh-TW') }}</span>
+          <span
+            v-if="(current.quantity ?? 1) > 1"
+            class="text-[11px] tracking-[0.08em] text-neutral-500"
+          >共 {{ current.quantity }} 個．每人限購 1 個</span>
         </p>
 
         <!-- 開賣前：只說還不能訂，並給客人詢問細節的管道。開放時間只出現在下面的按鈕上 -->
