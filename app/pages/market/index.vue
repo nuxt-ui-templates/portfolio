@@ -42,8 +42,7 @@ function formatRange(startsAt: string, endsAt: string) {
         線上市集
       </h1>
       <p class="mx-auto mt-4 max-w-lg text-pretty text-sm leading-relaxed text-neutral-500">
-        每一場市集都是一次限量的相遇。像翻閱限時動態一樣瀏覽本次作品，
-        看見細節、追蹤喜歡的器物，也可以直接留下訂單。
+       「美好生活，是與內心的寧靜相遇。」<br />像翻閱限時動態一樣瀏覽本次作品，看見細節、追蹤喜歡的器物，也可以直接留下訂單。
       </p>
     </header>
 
