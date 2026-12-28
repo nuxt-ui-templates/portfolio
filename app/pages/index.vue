@@ -10,7 +10,7 @@ if (!page.value) {
   })
 }
 
-const DEFAULT_OG_IMAGE = 'https://res.cloudinary.com/dzribeyus/image/upload/v1761200635/5-att_lqpkla.jpg'
+const DEFAULT_OG_IMAGE = 'https://tranquilisland.site/market-entry.jpg'
 
 const seo = computed(() => page.value?.seo)
 const siteUrl = useRequestURL().origin
@@ -35,11 +35,11 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
   'name': '清嶼 Tranquil Island',
-  'description': seo.value?.description || '手作陶瓷創作品牌，專注於將自然、記憶與生活感受轉化為器物。',
+  'description': seo.value?.description || '「美好生活，是與內心寧靜相遇。」透過陶藝紀錄日常，並期望作品融入生活，喚起那份安靜而深刻的美好。',
   'url': siteUrl,
   'image': seo.value?.ogImage || DEFAULT_OG_IMAGE,
   'sameAs': ['https://www.instagram.com/tranquil._.island/'],
-  'keywords': seo.value?.keywords || '手作陶瓷,陶藝,手捏,盤築,手感器皿,文創陶瓷'
+  'keywords': seo.value?.keywords || '手作陶瓷,陶藝,手捏,盤築,手感器皿,陶瓷'
 }
 
 useHead({
