@@ -11,13 +11,16 @@ import type { MarketOrder, MarketOrderStatus, ShippingItemSnapshot, ShippingRequ
  */
 
 /**
- * 運費固定 80 元（以「分」為單位，與全站金額一致）。
+ * 免運特價：運費收 0 元（以「分」為單位，與全站金額一致）。
  *
  * 一張寄貨單收一次，不是每件作品各收一次 —— 一張寄貨單就是一個包裹。
  * 這個數字是伺服器端的唯一事實來源：前端只顯示 API 回傳的值，
- * 不自己寫死 80，否則哪天調整運費會變成兩邊不一致。
+ * 不自己寫死金額，否則哪天調整運費會變成兩邊不一致。
  */
-export const SHIPPING_FEE_CENTS = 80 * 100
+export const SHIPPING_FEE_CENTS = 0
+
+/** 原價運費，只用來在畫面上顯示劃掉的金額，不會拿來收費。 */
+export const SHIPPING_ORIGINAL_FEE_CENTS = 80 * 100
 
 /**
  * 可以併進寄貨單的訂單狀態。

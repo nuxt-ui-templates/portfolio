@@ -15,6 +15,8 @@ const overview = computed(() => marketStore.shipping)
 const current = computed(() => overview.value?.current ?? null)
 const eligibleOrders = computed<ShippableOrder[]>(() => overview.value?.eligibleOrders ?? [])
 const shippingFee = computed(() => overview.value?.shippingFee ?? 0)
+const originalFee = computed(() => overview.value?.shippingOriginalFee ?? 0)
+const discounted = computed(() => originalFee.value > shippingFee.value)
 
 const selected = ref<string[]>([])
 const editing = ref(false)
@@ -174,7 +176,7 @@ function formatTime(value: string) {
 
     <!-- span 前後不能換行：換行會被渲染成空白，中文句子裡會多出一個斷開的空格 -->
     <p class="market-note">
-      訂金確認之後就可以填寄貨單。同一張單可以合併多件作品，<span class="whitespace-nowrap text-neutral-900">運費固定 {{ money(shippingFee) }}</span>，取貨時以 7-ELEVEN 貨到付款支付尾款（作品金額扣掉已付訂金，再加運費）。
+      訂金確認之後就可以填寄貨單。同一張單可以合併多件作品，<span class="whitespace-nowrap text-neutral-900"><template v-if="discounted">免運特價，運費 <s class="text-neutral-400">{{ money(originalFee) }}</s> {{ money(shippingFee) }}</template><template v-else>運費固定 {{ money(shippingFee) }}</template></span>，取貨時以 7-ELEVEN 貨到付款支付尾款（作品金額扣掉已付訂金，再加運費）。
     </p>
 
     <!-- 已送出的寄貨單 -->
@@ -425,7 +427,12 @@ function formatTime(value: string) {
           <dt class="text-neutral-500">
             運費
           </dt>
-          <dd>+ {{ money(preview.shipping) }}</dd>
+          <dd>
+            <s
+              v-if="discounted"
+              class="mr-2 text-neutral-400"
+            >{{ money(originalFee) }}</s>+ {{ money(preview.shipping) }}
+          </dd>
         </div>
         <div class="flex justify-between border-t border-neutral-200 pt-1.5 dark:border-neutral-800">
           <dt>取貨時要付</dt>

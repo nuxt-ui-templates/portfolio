@@ -146,6 +146,8 @@ export interface ShippableOrder extends MarketOrder {
 
 export interface ShippingOverview {
   shippingFee: number
+  /** 原價運費；比 shippingFee 高時畫面顯示劃掉的原價 */
+  shippingOriginalFee: number
   current: ShippingRequest | null
   history: ShippingRequest[]
   eligibleOrders: ShippableOrder[]

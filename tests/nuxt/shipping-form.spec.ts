@@ -35,6 +35,7 @@ function makeOrder(id: string, amount: number, deposit: number): ShippableOrder 
 
 let overview: ShippingOverview = {
   shippingFee: 80,
+  shippingOriginalFee: 80,
   current: null,
   history: [],
   eligibleOrders: []
@@ -92,6 +93,7 @@ beforeEach(() => {
   posted = null
   overview = {
     shippingFee: 80,
+    shippingOriginalFee: 80,
     current: null,
     history: [],
     eligibleOrders: [makeOrder('a', 1600, 500), makeOrder('b', 2400, 800)]
@@ -127,6 +129,17 @@ describe('寄貨單表單', () => {
     expect(wrapper.text()).toContain('運費固定 NT$ 120')
     // (4000 − 1300) + 120
     expect(wrapper.text()).toContain('NT$ 2,820')
+  })
+
+  it('免運時顯示劃掉的原價，取貨金額不加運費', async () => {
+    overview.shippingFee = 0
+
+    const wrapper = await mountForm()
+
+    expect(wrapper.findAll('s').map(node => node.text())).toEqual(['NT$ 80', 'NT$ 80'])
+    expect(wrapper.text()).toContain('免運特價')
+    // (4000 − 1300) + 0
+    expect(wrapper.text()).toContain('NT$ 2,700')
   })
 
   it('取消勾選其中一件會重新算金額', async () => {

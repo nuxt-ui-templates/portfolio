@@ -110,7 +110,7 @@ function formatTime(value: string) {
           寄貨單管理
         </h1>
         <p class="mt-1 text-sm text-neutral-500">
-          客人填的 7-ELEVEN 貨到付款資訊，運費固定 NT$ 80
+          客人填的 7-ELEVEN 貨到付款資訊，目前免運（原價 NT$ 80）
         </p>
       </div>
       <div class="flex gap-2">

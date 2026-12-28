@@ -122,7 +122,7 @@ describe.skipIf(!CONNECTION)('寄貨單的資料庫保證', () => {
 
   async function createRequest(userId: string, orderIds: string[], status: 'pending' | 'shipped' = 'pending') {
     const orders = await db.select().from(marketOrders).where(inArray(marketOrders.id, orderIds))
-    const summary = summarizeShipment(orders)
+    const summary = summarizeShipment(orders, 8000)
 
     const [request] = await db
       .insert(shippingRequests)
