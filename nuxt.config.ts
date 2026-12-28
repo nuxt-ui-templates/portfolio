@@ -11,7 +11,9 @@ export default defineNuxtConfig({
     '@pinia/nuxt',  // 添加 Pinia 模組
     'nuxt-og-image',
     'motion-v/nuxt',
-    'nuxt-auth-utils'
+    'nuxt-auth-utils',
+    // 流量統計；要在 Vercel 專案的 Analytics 分頁啟用後才會有資料
+    '@vercel/analytics/nuxt'
   ],
   image: {
     // 確保 provider 是預設的 ipx 或 vercel
