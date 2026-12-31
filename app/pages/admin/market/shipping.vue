@@ -21,7 +21,7 @@ interface AdminShippingRequest {
   depositPaid: number
   shipping: number
   cod: number
-  items: Array<{ orderId: string, productName: string, amount: number, deposit: number }>
+  items: Array<{ orderId: string, productName: string, productCode: string | null, amount: number, deposit: number }>
   status: 'pending' | 'shipped' | 'cancelled'
   statusLabel: string
   shippedAt: string | null
@@ -262,7 +262,11 @@ function formatTime(value: string) {
             :key="item.orderId"
             class="flex justify-between gap-4"
           >
-            <span class="truncate">
+            <span class="min-w-0 break-words">
+              <span
+                class="mr-2 font-mono"
+                :class="item.productCode ? 'font-semibold' : 'text-neutral-400'"
+              >{{ item.productCode || '無編號' }}</span>
               {{ item.productName }}
               <span class="font-mono text-xs text-neutral-400">{{ item.orderId.slice(0, 8).toUpperCase() }}</span>
             </span>
