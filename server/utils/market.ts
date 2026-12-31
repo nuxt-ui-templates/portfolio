@@ -476,6 +476,8 @@ export interface ApiMarketOrder {
   productImage: string | null
   amount: number
   deposit: number
+  /** 實際已收金額；沒調整過就是訂金 */
+  received: number
   status: MarketOrderStatus
   statusLabel: string
   expiresAt: string | null
@@ -503,6 +505,7 @@ export function toApiMarketOrder(
     productImage: order.productImageSnapshot,
     amount: order.amountCents / 100,
     deposit: order.depositCents / 100,
+    received: (order.receivedCents ?? order.depositCents) / 100,
     status: order.status,
     statusLabel: ORDER_STATUS_LABELS[order.status],
     expiresAt: order.expiresAt?.toISOString() ?? null,

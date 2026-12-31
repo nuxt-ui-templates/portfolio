@@ -83,6 +83,8 @@ export default defineEventHandler(async (event) => {
     return {
       ...api,
       productCode: row.productCode,
+      receivedAdjusted: row.order.receivedCents !== null,
+      receivedNote: row.order.receivedNote,
       productStatus: row.productStatus,
       buyerEmail: row.buyerEmail,
       buyerName: row.buyerName,

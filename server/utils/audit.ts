@@ -17,6 +17,7 @@ export type AuditAction
     | 'order.confirm_sold'
     | 'order.cancel'
     | 'order.mark_expired'
+    | 'order.set_received'
     | 'waitlist.notify'
     | 'waitlist.promote'
     | 'waitlist.cancel'

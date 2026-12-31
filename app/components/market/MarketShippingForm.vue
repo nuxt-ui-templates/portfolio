@@ -69,11 +69,12 @@ const selectedOrders = computed(() =>
  */
 const preview = computed(() => {
   const itemTotal = selectedOrders.value.reduce((sum, order) => sum + order.amount, 0)
-  const depositPaid = selectedOrders.value.reduce((sum, order) => sum + order.deposit, 0)
+  const depositPaid = selectedOrders.value.reduce((sum, order) => sum + order.received, 0)
 
   return {
     itemTotal,
     depositPaid,
+    adjusted: selectedOrders.value.some(order => order.received !== order.deposit),
     shipping: shippingFee.value,
     cod: Math.max(0, itemTotal - depositPaid) + shippingFee.value
   }
@@ -176,7 +177,7 @@ function formatTime(value: string) {
 
     <!-- span 前後不能換行：換行會被渲染成空白，中文句子裡會多出一個斷開的空格 -->
     <p class="market-note">
-      訂金確認之後就可以填寄貨單。同一張單可以合併多件作品，<span class="whitespace-nowrap text-neutral-900"><template v-if="discounted">免運特價，運費 <s class="text-neutral-400">{{ money(originalFee) }}</s> {{ money(shippingFee) }}</template><template v-else>運費固定 {{ money(shippingFee) }}</template></span>，取貨時以 7-ELEVEN 貨到付款支付尾款（作品金額扣掉已付訂金，再加運費）。
+      訂金確認之後就可以填寄貨單。同一張單可以合併多件作品，<span class="whitespace-nowrap text-neutral-900"><template v-if="discounted">免運特價，運費 <s class="text-neutral-400">{{ money(originalFee) }}</s> {{ money(shippingFee) }}</template><template v-else>運費固定 {{ money(shippingFee) }}</template></span>，取貨時以 7-ELEVEN 貨到付款支付尾款（作品金額扣掉已付金額，再加運費）。
     </p>
 
     <!-- 已送出的寄貨單 -->
@@ -259,7 +260,7 @@ function formatTime(value: string) {
         </div>
         <div class="flex justify-between">
           <dt class="text-neutral-500">
-            已付訂金
+            {{ current.items.some(item => item.received !== item.deposit) ? '已付金額' : '已付訂金' }}
           </dt>
           <dd>− {{ money(current.depositPaid) }}</dd>
         </div>
@@ -348,7 +349,7 @@ function formatTime(value: string) {
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm">{{ order.productName }}</span>
             <span class="block text-xs text-neutral-500">
-              {{ money(order.amount) }}．已付訂金 {{ money(order.deposit) }}
+              {{ money(order.amount) }}．{{ order.received === order.deposit ? '已付訂金' : '已付' }} {{ money(order.received) }}
             </span>
           </span>
         </label>
@@ -419,7 +420,7 @@ function formatTime(value: string) {
         </div>
         <div class="flex justify-between">
           <dt class="text-neutral-500">
-            已付訂金
+            {{ preview.adjusted ? '已付金額' : '已付訂金' }}
           </dt>
           <dd>− {{ money(preview.depositPaid) }}</dd>
         </div>

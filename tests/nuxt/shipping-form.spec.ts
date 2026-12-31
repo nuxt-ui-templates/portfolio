@@ -24,6 +24,7 @@ function makeOrder(id: string, amount: number, deposit: number): ShippableOrder 
     productImage: null,
     amount,
     deposit,
+    received: deposit,
     status: 'deposit_confirmed',
     statusLabel: '已確認訂金',
     expiresAt: null,

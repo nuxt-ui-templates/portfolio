@@ -13,6 +13,9 @@ interface AdminOrder {
   productStatus: 'available' | 'reserved' | 'sold'
   amount: number
   deposit: number
+  received: number
+  receivedAdjusted: boolean
+  receivedNote: string | null
   status: 'pending_deposit' | 'payment_submitted' | 'deposit_confirmed' | 'completed' | 'expired' | 'cancelled'
   statusLabel: string
   expiresAt: string | null
@@ -59,6 +62,58 @@ const statusQuery = computed(() => statusFilter.value === ALL_STATUSES ? undefin
 const { data: orders, refresh, status } = await useFetch<AdminOrder[]>('/api/admin/market/orders', {
   query: { status: statusQuery }
 })
+
+/** 客人填的匯款金額跟應付訂金對不上（含合併匯款），需要人工看一眼 */
+function isMismatch(order: AdminOrder) {
+  return !!order.payment && order.payment.paidAmount !== order.deposit
+}
+
+const mismatchOnly = ref(false)
+const mismatchCount = computed(() => (orders.value ?? []).filter(isMismatch).length)
+const visibleOrders = computed(() =>
+  (orders.value ?? []).filter(order => !mismatchOnly.value || isMismatch(order))
+)
+
+// 篩選範圍變了，看不到的訂單不能還留在選取裡被批次處理
+watch([mismatchOnly, statusFilter], () => {
+  selectedIds.value = []
+})
+
+/* ------------------------------ 已收金額 ------------------------------ */
+
+const editingId = ref<string | null>(null)
+const savingReceived = ref(false)
+const receivedForm = reactive({ received: 0, note: '' })
+
+function canEditReceived(order: AdminOrder) {
+  return (order.status === 'deposit_confirmed' || order.status === 'completed')
+    && order.shipping?.status !== 'shipped'
+}
+
+function openReceived(order: AdminOrder) {
+  editingId.value = order.id
+  receivedForm.received = order.received
+  receivedForm.note = order.receivedNote ?? ''
+}
+
+async function saveReceived(order: AdminOrder) {
+  savingReceived.value = true
+
+  try {
+    await $fetch(`/api/admin/market/orders/${order.id}/received`, {
+      method: 'POST',
+      body: { received: receivedForm.received, note: receivedForm.note }
+    })
+
+    editingId.value = null
+    await refresh()
+    succeed('已更新已收金額', `${order.productName}．取貨尾款 NT$ ${(order.amount - receivedForm.received).toLocaleString('zh-TW')}`)
+  } catch (error) {
+    fail((error as { data?: { statusMessage?: string } })?.data?.statusMessage ?? '儲存失敗', order.productName)
+  } finally {
+    savingReceived.value = false
+  }
+}
 
 const STATUS_OPTIONS = [
   { value: ALL_STATUSES, label: '全部狀態' },
@@ -228,7 +283,7 @@ function toggleSelected(orderId: string) {
 }
 
 function toggleAll() {
-  const visible = (orders.value ?? []).map(order => order.id)
+  const visible = visibleOrders.value.map(order => order.id)
 
   selectedIds.value = selectedIds.value.length === visible.length ? [] : visible
   // 選取範圍變了，先前那顆「再按一次」就不該還算數
@@ -321,12 +376,22 @@ const statusTone: Record<string, string> = {
           訂單管理
         </h1>
       </div>
-      <USelect
-        v-model="statusFilter"
-        :items="STATUS_OPTIONS"
-        value-key="value"
-        class="w-44"
-      />
+      <div class="flex flex-wrap items-center gap-2">
+        <UButton
+          :color="mismatchOnly ? 'primary' : 'neutral'"
+          :variant="mismatchOnly ? 'solid' : 'outline'"
+          :aria-pressed="mismatchOnly"
+          @click="mismatchOnly = !mismatchOnly"
+        >
+          與應付訂金不符（{{ mismatchCount }}）
+        </UButton>
+        <USelect
+          v-model="statusFilter"
+          :items="STATUS_OPTIONS"
+          value-key="value"
+          class="w-44"
+        />
+      </div>
     </header>
 
     <div class="mb-6 rounded-lg bg-neutral-50 p-4 text-xs leading-relaxed text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
@@ -347,7 +412,7 @@ const statusTone: Record<string, string> = {
     </p>
 
     <p
-      v-else-if="!orders || orders.length === 0"
+      v-else-if="visibleOrders.length === 0"
       class="py-20 text-center text-sm text-neutral-500"
     >
       沒有符合條件的訂單。
@@ -363,7 +428,7 @@ const statusTone: Record<string, string> = {
         variant="ghost"
         @click="toggleAll"
       >
-        {{ selectedIds.length === orders.length ? '取消全選' : '全選' }}
+        {{ selectedIds.length === visibleOrders.length ? '取消全選' : '全選' }}
       </UButton>
 
       <template v-if="selectedIds.length > 0">
@@ -409,7 +474,7 @@ const statusTone: Record<string, string> = {
       class="space-y-3"
     >
       <li
-        v-for="order in orders"
+        v-for="order in visibleOrders"
         :key="order.id"
         class="rounded-xl border p-4"
         :class="[
@@ -445,6 +510,12 @@ const statusTone: Record<string, string> = {
                 {{ order.statusLabel }}
               </span>
               <span
+                v-if="order.receivedAdjusted"
+                class="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-800 dark:bg-violet-500/15 dark:text-violet-300"
+              >
+                {{ order.received >= order.amount ? '已付清' : '已調整' }}
+              </span>
+              <span
                 v-if="order.overdue"
                 class="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700 dark:bg-red-500/15 dark:text-red-300"
               >
@@ -475,6 +546,17 @@ const statusTone: Record<string, string> = {
             <p class="text-sm">
               NT$ {{ order.amount.toLocaleString('zh-TW') }}．
               應付訂金 NT$ {{ order.deposit.toLocaleString('zh-TW') }}
+            </p>
+            <p
+              v-if="order.receivedAdjusted"
+              class="text-sm"
+            >
+              已收 NT$ {{ order.received.toLocaleString('zh-TW') }}．
+              取貨尾款 NT$ {{ (order.amount - order.received).toLocaleString('zh-TW') }}
+              <span
+                v-if="order.receivedNote"
+                class="text-xs text-neutral-500"
+              >（{{ order.receivedNote }}）</span>
             </p>
             <p
               v-if="order.shipping"
@@ -523,10 +605,65 @@ const statusTone: Record<string, string> = {
           </div>
         </div>
 
+        <form
+          v-if="editingId === order.id"
+          class="mt-4 flex flex-wrap items-end gap-2 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-900"
+          @submit.prevent="saveReceived(order)"
+        >
+          <UFormField label="已收金額">
+            <UInput
+              v-model.number="receivedForm.received"
+              type="number"
+              min="0"
+              :max="order.amount"
+              step="1"
+              class="w-32"
+            />
+          </UFormField>
+          <UButton
+            color="neutral"
+            variant="outline"
+            @click="receivedForm.received = order.amount"
+          >
+            填入全額
+          </UButton>
+          <UFormField
+            label="備註（只有後台看得到）"
+            class="min-w-48 flex-1"
+          >
+            <UInput
+              v-model="receivedForm.note"
+              class="w-full"
+            />
+          </UFormField>
+          <UButton
+            type="submit"
+            :loading="savingReceived"
+          >
+            儲存
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            @click="editingId = null"
+          >
+            不改了
+          </UButton>
+        </form>
+
         <div
-          v-if="ACTIONS[order.status]"
+          v-if="ACTIONS[order.status] || canEditReceived(order)"
           class="mt-4 flex flex-wrap gap-2"
         >
+          <UButton
+            v-if="canEditReceived(order)"
+            size="sm"
+            color="neutral"
+            variant="outline"
+            @click="openReceived(order)"
+          >
+            修改已收金額
+          </UButton>
           <UButton
             v-for="action in ACTIONS[order.status]"
             :key="action.action"

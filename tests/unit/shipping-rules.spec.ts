@@ -29,6 +29,8 @@ function makeOrder(overrides: Partial<MarketOrder> = {}): MarketOrder {
     productImageSnapshot: null,
     status: 'deposit_confirmed',
     shippingRequestId: null,
+    receivedCents: null,
+    receivedNote: null,
     expiresAt: null,
     note: null,
     createdAt: new Date('2026-06-01T00:00:00Z'),
@@ -86,6 +88,24 @@ describe('貨到付款金額', () => {
     expect(summary.items).toEqual([
       { orderId: 'a', productName: '盤築花器', amountCents: 160000, depositCents: 50000 }
     ])
+  })
+})
+
+describe('已收金額調整過的訂單', () => {
+  it('付清的那件不再收尾款，沒調整的照收', () => {
+    const summary = summarizeShipment([
+      makeOrder({ id: 'a', amountCents: 160000, depositCents: 50000, receivedCents: 160000 }),
+      makeOrder({ id: 'b', amountCents: 240000, depositCents: 80000 })
+    ])
+
+    expect(summary.depositPaidCents).toBe(240000)
+    expect(summary.codCents).toBe(160000)
+  })
+
+  it('已收 0 元是有效的調整，不能退回當成訂金', () => {
+    const summary = summarizeShipment([makeOrder({ receivedCents: 0 })])
+
+    expect(summary.codCents).toBe(160000)
   })
 })
 

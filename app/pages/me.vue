@@ -347,6 +347,9 @@ const tabs = computed<Array<{ key: TabKey, label: string, count: number }>>(() =
                       NT$ {{ order.amount.toLocaleString('zh-TW') }}
                       <span class="text-[12px] text-neutral-500">
                         ．訂金 NT$ {{ order.deposit.toLocaleString('zh-TW') }}
+                        <template v-if="order.received !== order.deposit">
+                          ．{{ order.received >= order.amount ? '已全額付清' : `已收 NT$ ${order.received.toLocaleString('zh-TW')}` }}
+                        </template>
                       </span>
                     </p>
                     <p

@@ -218,6 +218,13 @@ export const marketOrders = pgTable('market_orders', {
   depositCents: integer('deposit_cents').notNull(),
   productNameSnapshot: text('product_name_snapshot').notNull(),
   productImageSnapshot: text('product_image_snapshot'),
+  /**
+   * 管理員對帳後填的「實際已收金額」。NULL = 沒調整過，視為已收訂金。
+   * 客人多匯（例如直接付全款）時，寄貨單的代收金額以這個數字扣除。
+   */
+  receivedCents: integer('received_cents'),
+  /** 調整已收金額時的後台備註，不給客人看 */
+  receivedNote: text('received_note'),
   status: marketOrderStatus('status').notNull().default('pending_deposit'),
   /**
    * 這筆訂單被納入哪一張寄貨單。NULL = 還沒納入任何一張。
@@ -262,6 +269,8 @@ export interface ShippingItemSnapshot {
   productName: string
   amountCents: number
   depositCents: number
+  /** 只有調整過已收金額的訂單才有 */
+  receivedCents?: number
 }
 
 /**

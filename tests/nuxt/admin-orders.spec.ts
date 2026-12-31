@@ -28,6 +28,9 @@ function makeOrder(id: string, overrides: Record<string, unknown> = {}) {
     productStatus: 'reserved',
     amount: 890,
     deposit: 600,
+    received: 600,
+    receivedAdjusted: false,
+    receivedNote: null,
     status: 'deposit_confirmed',
     statusLabel: '已確認訂金',
     expiresAt: null,
@@ -192,5 +195,30 @@ describe('按完動作不整頁重抓', () => {
     // 關鍵：清單端點沒有被重打
     expect(listCalls).toBe(callsAfterMount)
     expect(wrapper.text()).toContain('已完成')
+  })
+})
+
+describe('與應付訂金不符', () => {
+  const payment = (paidAmount: number) => ({
+    bankLast5: '12345',
+    paidAmount,
+    paidAt: '2026-11-27T10:00:00.000Z',
+    note: null,
+    submittedAt: '2026-11-27T10:00:00.000Z'
+  })
+
+  it('篩選後只留下匯款金額對不上的訂單', async () => {
+    orders = [
+      makeOrder(ORDER_A, { payment: payment(890) }),
+      makeOrder(ORDER_B, { payment: payment(600) })
+    ]
+
+    const page = await mountPage()
+    const filter = page.findAll('button').find(button => button.text().includes('與應付訂金不符（1）'))!
+
+    await filter.trigger('click')
+
+    expect(page.text()).toContain('森野 01')
+    expect(page.text()).not.toContain('森野 02')
   })
 })
